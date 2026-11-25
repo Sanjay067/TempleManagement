@@ -8,7 +8,13 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "echo \"Add build scripts here\"",
-    "test": "echo \"Add test scripts here\""
+    "dev:client": "npm run dev --workspace=apps/client",
+    "dev:client-server": "npm run dev --workspace=apps/client-server",
+    "test:client-server": "npm run test --workspace=apps/client-server",
+    "build:client": "npm run build --workspace=apps/client",
+    "test": "npm run test:client-server"
+  },
+  "dependencies": {
+    "cloudinary": "^2.11.0"
   }
 }
