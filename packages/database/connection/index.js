@@ -17,7 +17,8 @@ async function connectToDatabase(uri = process.env.DATABASE_URL || 'mongodb://lo
 
   try {
     const conn = await mongoose.connect(uri, {
-      autoIndex: true
+      autoIndex: true,
+      serverSelectionTimeoutMS: 10000
     });
     isConnected = true;
     console.log(`[Database] Connected successfully`);

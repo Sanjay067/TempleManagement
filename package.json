@@ -2,7 +2,7 @@
   "name": "temple-management",
   "version": "1.0.0",
   "private": true,
-  "description": "Temple Management System monorepo",
+  "description": "Sree Bathira Kaali Amman Kovil Management System monorepo",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -10,9 +10,14 @@
   "scripts": {
     "dev:client": "npm run dev --workspace=apps/client",
     "dev:client-server": "npm run dev --workspace=apps/client-server",
+    "dev:admin": "npm run dev --workspace=apps/admin",
+    "dev:admin-server": "npm run dev --workspace=apps/admin-server",
     "test:client-server": "npm run test --workspace=apps/client-server",
+    "test:admin-server": "npm run test --workspace=apps/admin-server",
     "build:client": "npm run build --workspace=apps/client",
-    "test": "npm run test:client-server"
+    "build:admin": "npm run build --workspace=apps/admin",
+    "build": "npm run build:client && npm run build:admin",
+    "test": "npm run test:client-server && npm run test:admin-server"
   },
   "dependencies": {
     "cloudinary": "^2.11.0"
