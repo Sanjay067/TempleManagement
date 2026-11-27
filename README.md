@@ -1,6 +1,6 @@
 # Temple Management System
 
-A digital platform for temple members to follow temple events, daily pooja schedules and announcements, submit contribution payment proofs, and track their personal contribution history — supported by a dedicated admin dashboard for temple operations.
+A digital platform for temple members to follow temple events, daily pooja schedules and announcements, submit contribution payment proofs, and track their personal contribution history - supported by a dedicated admin dashboard for temple operations.
 
 ---
 
@@ -47,7 +47,7 @@ temple-management/
 
 ## 📖 Key Documentation
 
-Please review the shared specifications before adding or changing business logic:
+Please review the shared specifications before adding or changing logic:
 - **[Requirements (SRS V1)](file:///c:/Users/sanja/Developer/TempleManagement/docs/requirements.md)**: Official scope, rules, and 8 core principles.
 - **[Architecture & Strategy](file:///c:/Users/sanja/Developer/TempleManagement/docs/architecture.md)**: Two-server isolation, dependency flow.
 - **[Team Collaboration & Shared Logic Guide](file:///c:/Users/sanja/Developer/TempleManagement/docs/team-collaboration-and-shared-logic.md)**: How to share code via `packages/*` without duplication.
