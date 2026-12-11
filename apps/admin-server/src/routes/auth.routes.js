@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
@@ -20,6 +21,18 @@ try {
   database = require('../../../../packages/database');
 }
 const { Admin } = database;
+
+let shared;
+try {
+  shared = require('@temple/shared');
+} catch {
+  shared = require('../../../../packages/shared');
+}
+const { EmailTransport } = shared;
+
+function hashResetToken(rawToken) {
+  return crypto.createHash('sha256').update(String(rawToken)).digest('hex');
+}
 
 // POST /api/v1/admin/auth/login
 router.post('/login', async (req, res) => {
@@ -89,17 +102,65 @@ router.post('/forgot-password', async (req, res) => {
     if (!email || !String(email).trim()) {
       return res.status(400).json(errorResponse(ErrorCode.VALIDATION_ERROR, 'Admin email is required.'));
     }
+
     const normalizedEmail = String(email).toLowerCase().trim();
     const dbAdmin = await Admin.findOne({ email: normalizedEmail });
 
     if (dbAdmin) {
-      console.log(`[Admin Auth] Password reset requested for ${normalizedEmail}`);
+      const rawToken = crypto.randomBytes(32).toString('hex');
+      dbAdmin.passwordResetToken = hashResetToken(rawToken);
+      dbAdmin.passwordResetExpires = new Date(Date.now() + 60 * 60 * 1000);
+      await dbAdmin.save();
+
+      const resetUrl = `${env.ADMIN_URL}/reset-password?token=${rawToken}`;
+      await EmailTransport.sendMail({
+        to: dbAdmin.email,
+        subject: 'Admin Password Reset — Sree Bathira Kaali Amman Kovil',
+        text: `Vanakkam ${dbAdmin.name},\n\nReset your trustee admin password via:\n${resetUrl}\n\nThis link expires in 1 hour.`,
+        consoleDetails: [
+          `Admin: ${dbAdmin.name}`,
+          `Reset URL: ${resetUrl}`
+        ]
+      });
     }
 
-    // Generic response to prevent email enumeration
     return res.json(successResponse({
       message: `If ${normalizedEmail} matches our Sree Bathira Kaali Amman Kovil trustee account, password reset instructions have been dispatched.`
     }));
+  } catch (error) {
+    return res.status(500).json(errorResponse(ErrorCode.INTERNAL_SERVER_ERROR, error.message));
+  }
+});
+
+// POST /api/v1/admin/auth/reset-password
+router.post('/reset-password', async (req, res) => {
+  try {
+    const { token, newPassword } = req.body || {};
+    if (!token || !newPassword || String(newPassword).length < 8) {
+      return res.status(400).json(
+        errorResponse(ErrorCode.VALIDATION_ERROR, 'Valid reset token and a new password (min 8 characters) are required.')
+      );
+    }
+
+    const hashedToken = hashResetToken(token);
+    const dbAdmin = await Admin.findOne({
+      passwordResetToken: hashedToken,
+      passwordResetExpires: { $gt: new Date() }
+    });
+
+    if (!dbAdmin) {
+      return res.status(400).json(
+        errorResponse(ErrorCode.VALIDATION_ERROR, 'Invalid or expired password reset token.')
+      );
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    dbAdmin.passwordHash = await bcrypt.hash(String(newPassword), salt);
+    dbAdmin.passwordResetToken = null;
+    dbAdmin.passwordResetExpires = null;
+    await dbAdmin.save();
+
+    return res.json(successResponse({ message: 'Admin password updated successfully. You may now sign in.' }));
   } catch (error) {
     return res.status(500).json(errorResponse(ErrorCode.INTERNAL_SERVER_ERROR, error.message));
   }

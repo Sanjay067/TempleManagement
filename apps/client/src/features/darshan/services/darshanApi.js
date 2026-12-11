@@ -3,7 +3,7 @@ import { mockDarshanData } from "../data/mockDarshanData";
 
 /**
  * Fetch aggregated Darshan landing feed from backend.
- * Falls back gracefully to mockDarshanData if offline / server not running.
+ * Falls back to mockDarshanData ONLY during local development if backend is offline.
  */
 export async function getDarshanFeed() {
   try {
@@ -11,10 +11,15 @@ export async function getDarshanFeed() {
     if (res.data?.success && res.data?.data) {
       return res.data.data;
     }
-    return mockDarshanData;
+    if (import.meta.env.DEV) {
+      return mockDarshanData;
+    }
+    throw new Error("Invalid Darshan feed response");
   } catch (err) {
-    // Graceful fallback for local development before backend is started
-    console.info("[DarshanFeed] Using local fallback data:", err.message);
-    return mockDarshanData;
+    if (import.meta.env.DEV) {
+      console.info("[DarshanFeed] Using local dev fallback data:", err.message);
+      return mockDarshanData;
+    }
+    throw err;
   }
 }

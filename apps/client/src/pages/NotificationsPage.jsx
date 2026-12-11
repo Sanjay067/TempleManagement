@@ -1,52 +1,35 @@
 import React, { useState, useEffect } from "react";
+import { Link } from "react-router";
 import PageWrapper from "@/components/layout/PageWrapper";
 import MaterialIcon from "@/components/ui/MaterialIcon";
 import { getNotifications } from "@/services/notificationsApi";
-
-const defaultFallbackNotifications = [
-  {
-    id: "notif_1",
-    title: "Annadhanam Fund Seva Registration",
-    message:
-      "Devotees wishing to sponsor daily Annadhanam (sacred feast for 500 pilgrims) may book dates directly through the temple portal.",
-    dateText: "Today, 08:30 AM",
-    isRead: true,
-  },
-  {
-    id: "notif_2",
-    title: "Vahana Pooja Bookings Resumed",
-    message:
-      "Vehicle pooja counter will operate daily from 08:30 AM to 11:30 AM outside South Gopuram entrance.",
-    dateText: "14 Nov 2026, 11:00 AM",
-    isRead: true,
-  },
-  {
-    id: "notif_3",
-    title: "Maha Shivaratri Preparations & Volunteer Seva",
-    message:
-      "Devotees wishing to offer seva during the all-night Shivaratri darshan are requested to assemble at the temple office on 16th November.",
-    dateText: "12 Nov 2026, 04:15 PM",
-    isRead: true,
-  },
-];
+import { useAuthStore } from "@/store/authStore";
 
 export default function NotificationsPage() {
+  const { isAuthenticated, token } = useAuthStore();
   const [notifications, setNotifications] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
+    if (!isAuthenticated || !token) return;
+
     let mounted = true;
     async function load() {
       setIsLoading(true);
+      setErrorMessage("");
       try {
         const data = await getNotifications();
-        if (mounted && Array.isArray(data) && data.length > 0) {
+        if (mounted && Array.isArray(data)) {
           setNotifications(data);
-        } else if (mounted) {
-          setNotifications(defaultFallbackNotifications);
         }
-      } catch {
-        if (mounted) setNotifications(defaultFallbackNotifications);
+      } catch (err) {
+        if (mounted) {
+          setErrorMessage(
+            err.response?.data?.error?.message ||
+              "Unable to fetch announcements right now."
+          );
+        }
       } finally {
         if (mounted) setIsLoading(false);
       }
@@ -56,7 +39,41 @@ export default function NotificationsPage() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [isAuthenticated, token]);
+
+  if (!isAuthenticated || !token) {
+    return (
+      <PageWrapper>
+        <div className="bg-surface-card rounded-2xl border border-border p-6 shadow-sm text-center space-y-4">
+          <div className="w-14 h-14 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto border border-primary/20">
+            <MaterialIcon name="notifications_active" className="text-3xl" />
+          </div>
+          <div className="space-y-1">
+            <h2 className="font-headline text-lg font-bold text-secondary">
+              Member Announcements
+            </h2>
+            <p className="text-xs text-on-surface-muted leading-relaxed max-w-xs mx-auto">
+              Sign in to receive personalized seva updates, donor notices, and temple broadcasts.
+            </p>
+          </div>
+          <div className="pt-2 space-y-2 max-w-xs mx-auto">
+            <Link
+              to="/login"
+              className="w-full bg-primary hover:bg-[#C85A17] text-white py-2.5 px-4 rounded-full font-label text-xs font-bold block shadow-sm transition-colors text-center"
+            >
+              Sign In to View Announcements
+            </Link>
+            <Link
+              to="/register"
+              className="w-full bg-surface-muted hover:bg-surface-muted/80 text-secondary border border-border py-2.5 px-4 rounded-full font-label text-xs font-semibold block transition-colors text-center"
+            >
+              Register Devotee Account
+            </Link>
+          </div>
+        </div>
+      </PageWrapper>
+    );
+  }
 
   return (
     <PageWrapper>
@@ -69,6 +86,12 @@ export default function NotificationsPage() {
           All broadcast notifications are automatically delivered here and to your registered email.
         </p>
       </div>
+
+      {errorMessage && (
+        <div className="p-3 bg-error/10 border border-error/20 rounded-xl text-xs text-error">
+          {errorMessage}
+        </div>
+      )}
 
       <div className="space-y-3">
         {isLoading ? (
@@ -93,7 +116,7 @@ export default function NotificationsPage() {
                   {notif.title}
                 </h3>
                 <span className="text-[10px] font-mono text-on-surface-muted shrink-0">
-                  {notif.dateText || (notif.createdAt ? new Date(notif.createdAt).toLocaleDateString() : "Recent")}
+                  {notif.createdAt ? new Date(notif.createdAt).toLocaleDateString("en-IN") : "Recent"}
                 </span>
               </div>
               <p className="text-xs text-on-surface-muted leading-relaxed">

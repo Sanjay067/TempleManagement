@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
+import { ForgotPasswordModal } from '../features/auth/components';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -12,7 +13,6 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Forgot password modal (SRS 9.7: email-based recovery)
   const [forgotModalOpen, setForgotModalOpen] = useState(false);
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotSubmitted, setForgotSubmitted] = useState(false);
@@ -50,12 +50,10 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-surface flex flex-col justify-center items-center p-4 relative overflow-hidden font-body text-on-surface">
-      {/* Background Ambience / Sacred Mandala Glow */}
       <div className="absolute -top-40 -left-40 w-96 h-96 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-secondary/10 rounded-full blur-3xl pointer-events-none" />
 
       <div className="max-w-md w-full relative z-10">
-        {/* Header Branding */}
         <div className="text-center mb-8">
           <div className="w-16 h-16 rounded-2xl bg-secondary text-accent border border-accent/40 mx-auto flex items-center justify-center shadow-md mb-4">
             <span className="material-symbols-outlined text-4xl">temple_hindu</span>
@@ -68,16 +66,9 @@ export default function LoginPage() {
           </p>
         </div>
 
-        {/* Card */}
         <div className="bg-surface-card rounded-2xl p-8 border border-border shadow-xl">
           <div className="flex items-center justify-between pb-4 mb-5 border-b border-border">
-            <span className="text-label-sm font-bold uppercase tracking-wider text-primary flex items-center gap-1.5 font-title">
-              <span className="material-symbols-outlined text-lg">verified_user</span>
-              <span>Trustee Authentication</span>
-            </span>
-            <span className="text-[11px] bg-surface-muted text-on-surface-muted font-mono font-semibold px-2 py-0.5 rounded-full border border-border">
-              Secure Admin Portal
-            </span>
+            <span className="text-label-sm font-bold uppercase tracking-wider text-primary flex items-center gap-1.5 font-title" />
           </div>
 
           {error && (
@@ -149,61 +140,20 @@ export default function LoginPage() {
           </form>
         </div>
 
-        {/* Footer Note */}
         <p className="text-center text-on-surface-muted text-xs mt-6 font-title">
-          Sree Bathira Kaali Amman Kovil Trust · Non-Destructive Ledger Architecture
+          Sree Bathira Kaali Amman Kovil Trust
         </p>
       </div>
 
-      {/* Forgot Password Modal (SRS 9.7) */}
-      {forgotModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-surface-card rounded-2xl max-w-sm w-full p-6 border border-border text-on-surface shadow-2xl">
-            <h3 className="text-title-lg font-headline text-secondary mb-1">
-              Admin Password Recovery
-            </h3>
-            <p className="text-body-sm text-on-surface-muted mb-4">
-              Per SRS Section 9.7, admin password recovery is strictly handled via email verification link.
-            </p>
-
-            {forgotSubmitted ? (
-              <div className="p-3.5 bg-success/10 border border-success/30 rounded-xl text-success text-body-sm flex items-start gap-2.5">
-                <span className="material-symbols-outlined text-lg shrink-0 mt-0.5">check_circle</span>
-                <span>{forgotMessage}</span>
-              </div>
-            ) : (
-              <form onSubmit={handleForgotSubmit} className="space-y-3.5 text-body-sm">
-                <div>
-                  <label className="block text-on-surface font-semibold mb-1 font-label">
-                    Trustee Email Address
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={forgotEmail}
-                    onChange={(e) => setForgotEmail(e.target.value)}
-                    placeholder="admin@bathirakaali.org"
-                    className="w-full p-2.5 rounded-xl bg-surface border border-border text-on-surface focus:outline-none focus:ring-2 focus:ring-primary text-body-sm"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="w-full py-2.5 bg-primary hover:bg-[#c25a1b] text-white font-semibold rounded-xl text-label-md transition shadow-sm"
-                >
-                  Send Recovery Link
-                </button>
-              </form>
-            )}
-
-            <button
-              onClick={() => setForgotModalOpen(false)}
-              className="w-full mt-4 py-2 border border-border text-on-surface-muted hover:text-on-surface hover:bg-surface-muted rounded-xl text-body-sm transition"
-            >
-              Close
-            </button>
-          </div>
-        </div>
-      )}
+      <ForgotPasswordModal
+        isOpen={forgotModalOpen}
+        onClose={() => setForgotModalOpen(false)}
+        email={forgotEmail}
+        onEmailChange={setForgotEmail}
+        onSubmit={handleForgotSubmit}
+        submitted={forgotSubmitted}
+        message={forgotMessage}
+      />
     </div>
   );
 }

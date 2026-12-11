@@ -13,6 +13,7 @@ const jwt = require('jsonwebtoken');
 const app = require('../src/app');
 const env = require('../src/config/env');
 const { adminAuthMiddleware } = require('../src/middlewares/auth.middleware');
+const storageService = require('../src/services/storage.service');
 
 let contracts;
 try {
@@ -52,6 +53,12 @@ function dispatchRequest(expressApp, { method = 'GET', url = '/', body = {}, hea
     };
     res.getHeader = function (k) {
       return responseHeaders[k.toLowerCase()];
+    };
+    res.removeHeader = function (k) {
+      delete responseHeaders[k.toLowerCase()];
+    };
+    res.getHeaders = function () {
+      return { ...responseHeaders };
     };
     res.json = function (data) {
       if (!resolved) {
@@ -204,6 +211,44 @@ async function runTests() {
     });
     assert.strictEqual(res.status, 400);
     assert.strictEqual(res.body.error.code, ErrorCode.VALIDATION_ERROR);
+  });
+
+  await asyncTest('POST /api/v1/admin/auth/reset-password rejects short password or missing token with 400', async () => {
+    const res = await dispatchRequest(app, {
+      method: 'POST',
+      url: '/api/v1/admin/auth/reset-password',
+      body: { token: 'abc', newPassword: 'short' }
+    });
+    assert.strictEqual(res.status, 400);
+    assert.strictEqual(res.body.error.code, ErrorCode.VALIDATION_ERROR);
+  });
+
+  await asyncTest('POST /api/v1/admin/events/upload rejects unauthenticated requests with 401', async () => {
+    const res = await dispatchRequest(app, {
+      method: 'POST',
+      url: '/api/v1/admin/events/upload',
+      body: {}
+    });
+    assert.strictEqual(res.status, 401);
+    assert.strictEqual(res.body.error.code, ErrorCode.UNAUTHORIZED);
+  });
+
+  await asyncTest('Admin StorageService uploads event banner buffer in fallback/local mode and deletes cleanly', async () => {
+    const sampleBuffer = Buffer.from('mock-event-banner-content-2026', 'utf-8');
+    const result = await storageService.uploadFile({
+      buffer: sampleBuffer,
+      originalname: 'kumbhabhishekam.jpg',
+      folder: 'temple/events/banners'
+    });
+    assert(result.secure_url.includes('/uploads/events/'));
+    assert.strictEqual(result.provider, 'local');
+    await storageService.deleteFile(result.public_id);
+  });
+
+  await asyncTest('GET /health sets Helmet security headers', async () => {
+    const res = await dispatchRequest(app, { method: 'GET', url: '/health' });
+    assert.strictEqual(res.status, 200);
+    assert(res.headers['x-content-type-options'] === 'nosniff', 'Helmet X-Content-Type-Options expected');
   });
 
   console.log('\n====================================================');

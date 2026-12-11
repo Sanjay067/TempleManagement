@@ -6,13 +6,17 @@ import {
   ProfileHeaderCard,
   ContributionHistoryList,
   DeleteAccountModal,
+  EditProfileModal,
 } from "@/features/profile/components";
 import { useAuthStore } from "@/store/authStore";
-import { getMemberProfile, deleteMemberAccount } from "@/services/memberApi";
+import { getMemberProfile, updateMemberProfile, deleteMemberAccount } from "@/services/memberApi";
 import { getMyContributionHistory } from "@/features/kanikai/services/kanikaiApi";
 
 export default function ProfilePage() {
   const { member, token, isAuthenticated, logout, updateMember } = useAuthStore();
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [profileError, setProfileError] = useState("");
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [contributions, setContributions] = useState([]);
@@ -50,6 +54,26 @@ export default function ProfilePage() {
       mounted = false;
     };
   }, [token, isAuthenticated, updateMember]);
+
+  const handleSaveProfile = async (formData) => {
+    setIsSavingProfile(true);
+    setProfileError("");
+    try {
+      const res = await updateMemberProfile(formData);
+      if (res?.data) {
+        updateMember(res.data);
+      }
+      setIsEditModalOpen(false);
+    } catch (err) {
+      setProfileError(
+        err.response?.data?.error?.message ||
+          err.message ||
+          "Failed to update profile."
+      );
+    } finally {
+      setIsSavingProfile(false);
+    }
+  };
 
   const handleDeleteAccount = async () => {
     setIsDeleting(true);
@@ -132,6 +156,10 @@ export default function ProfilePage() {
       {/* Member Profile Details & Red Border Indicator */}
       <ProfileHeaderCard
         member={member}
+        onEditProfileClick={() => {
+          setProfileError("");
+          setIsEditModalOpen(true);
+        }}
         onDeleteAccountClick={() => setIsDeleteModalOpen(true)}
         onLogoutClick={logout}
       />
@@ -145,6 +173,16 @@ export default function ProfilePage() {
       ) : (
         <ContributionHistoryList contributions={contributions} />
       )}
+
+      {/* Edit Profile & Avatar Upload Modal */}
+      <EditProfileModal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        member={member}
+        onSave={handleSaveProfile}
+        isSaving={isSavingProfile}
+        error={profileError}
+      />
 
       {/* Account Deletion Confirmation Modal */}
       <DeleteAccountModal

@@ -20,6 +20,10 @@
     "test": "npm run test:client-server && npm run test:admin-server"
   },
   "dependencies": {
-    "cloudinary": "^2.11.0"
+    "cloudinary": "^2.11.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.6"
   }
 }

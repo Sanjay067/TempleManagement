@@ -9,17 +9,18 @@ import { mockEventsData } from "@/features/events/data/mockEventsData";
 export async function getEvents(type = "upcoming") {
   try {
     const res = await api.get(`/events?type=${type}`);
-    if (res.data?.success && Array.isArray(res.data?.data) && res.data.data.length > 0) {
+    if (res.data?.success && Array.isArray(res.data?.data)) {
       return res.data.data;
     }
-    return type === "upcoming"
-      ? mockEventsData.filter((e) => !e.isPast && e.status !== "CANCELLED")
-      : mockEventsData.filter((e) => e.isPast || e.status === "CANCELLED");
+    return [];
   } catch (err) {
-    console.info("[EventsApi] Using local fallback:", err.message);
-    return type === "upcoming"
-      ? mockEventsData.filter((e) => !e.isPast && e.status !== "CANCELLED")
-      : mockEventsData.filter((e) => e.isPast || e.status === "CANCELLED");
+    if (import.meta.env.DEV) {
+      console.info("[EventsApi] Using local dev fallback:", err.message);
+      return type === "upcoming"
+        ? mockEventsData.filter((e) => !e.isPast && e.status !== "CANCELLED")
+        : mockEventsData.filter((e) => e.isPast || e.status === "CANCELLED");
+    }
+    throw err;
   }
 }
 
@@ -29,9 +30,12 @@ export async function getEventById(eventId) {
     if (res.data?.success && res.data?.data) {
       return res.data.data;
     }
-    return mockEventsData.find((e) => e.id === eventId) || mockEventsData[0];
+    return null;
   } catch (err) {
-    console.info("[EventsApi] Using local fallback for event:", err.message);
-    return mockEventsData.find((e) => e.id === eventId) || mockEventsData[0];
+    if (import.meta.env.DEV) {
+      console.info("[EventsApi] Using local dev fallback for event:", err.message);
+      return mockEventsData.find((e) => e.id === eventId) || mockEventsData[0];
+    }
+    throw err;
   }
 }

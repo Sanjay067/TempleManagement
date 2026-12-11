@@ -2,6 +2,7 @@ const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:5002/api/v1/admin';
 const CLIENT_SERVER_ORIGIN =
   import.meta.env.VITE_CLIENT_SERVER_ORIGIN || 'http://localhost:5001';
+const ADMIN_SERVER_ORIGIN = API_BASE_URL.replace(/\/api\/v1\/admin\/?$/, '');
 
 const STORAGE_KEYS = {
   ADMIN: 'temple_admin_user',
@@ -15,8 +16,9 @@ function clearSession() {
 
 async function request(path, options = {}) {
   const token = localStorage.getItem(STORAGE_KEYS.TOKEN);
+  const isFormData = options.body instanceof FormData;
   const headers = {
-    'Content-Type': 'application/json',
+    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     ...(options.headers || {})
   };
 
@@ -58,6 +60,9 @@ async function request(path, options = {}) {
 
 function normalizeProofUrl(url) {
   if (!url) return url;
+  if (url.startsWith('/uploads/events/')) {
+    return `${ADMIN_SERVER_ORIGIN}${url}`;
+  }
   if (url.startsWith('/uploads/')) {
     return `${CLIENT_SERVER_ORIGIN}${url}`;
   }
@@ -90,10 +95,25 @@ export const api = {
     };
   },
 
+  verifySession: async () => {
+    const res = await request('/auth/me');
+    if (res?.data) {
+      localStorage.setItem(STORAGE_KEYS.ADMIN, JSON.stringify(res.data));
+    }
+    return res;
+  },
+
   forgotPassword: async (email) => {
     return request('/auth/forgot-password', {
       method: 'POST',
       body: JSON.stringify({ email })
+    });
+  },
+
+  resetPassword: async (token, newPassword) => {
+    return request('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ token, newPassword })
     });
   },
 
@@ -120,7 +140,27 @@ export const api = {
 
   // Events (SRS 9.2, 3.1-3.4)
   getEvents: async () => {
-    return request('/events');
+    const res = await request('/events');
+    if (Array.isArray(res?.data)) {
+      res.data = res.data.map((evt) => ({
+        ...evt,
+        images: Array.isArray(evt.images) ? evt.images.map(normalizeProofUrl) : []
+      }));
+    }
+    return res;
+  },
+
+  uploadEventImages: async (files) => {
+    const formData = new FormData();
+    Array.from(files).forEach((file) => {
+      formData.append('images', file);
+    });
+    const res = await request('/events/upload', {
+      method: 'POST',
+      body: formData
+    });
+    const urls = (res?.data?.urls || []).map(normalizeProofUrl);
+    return { ...res, data: { urls } };
   },
 
   createEvent: async (eventData) => {

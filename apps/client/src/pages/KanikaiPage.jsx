@@ -15,7 +15,6 @@ import { mockKanikaiData } from "@/features/kanikai/data/mockKanikaiData";
 import { submitContribution } from "@/features/kanikai/services/kanikaiApi";
 import { getEvents, getEventById } from "@/services/eventsApi";
 import { useAuthStore } from "@/store/authStore";
-import { sampleUpiReceipt } from "@/assets";
 
 export default function KanikaiPage() {
   const { eventId } = useParams();
@@ -26,7 +25,7 @@ export default function KanikaiPage() {
   const [currentStep, setCurrentStep] = useState(1);
   const [amount, setAmount] = useState(1001);
   const [proofFile, setProofFile] = useState(null);
-  const [proofPreviewUrl, setProofPreviewUrl] = useState(sampleUpiReceipt);
+  const [proofPreviewUrl, setProofPreviewUrl] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionResult, setSubmissionResult] = useState(null);

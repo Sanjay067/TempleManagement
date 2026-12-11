@@ -11,6 +11,9 @@ const { connectToDatabase, disconnectDatabase } = database;
 
 async function bootstrap() {
   try {
+    // 0. Validate required secrets in production
+    env.assertProductionConfig();
+
     // 1. Establish MongoDB connection
     await connectToDatabase(env.DATABASE_URL);
 

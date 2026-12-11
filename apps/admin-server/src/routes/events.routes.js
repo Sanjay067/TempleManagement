@@ -4,10 +4,24 @@ const { successResponse, errorResponse, ErrorCode, EventStatus } = require('@tem
 const { Event } = require('@temple/database');
 const { validateEvent } = require('@temple/shared');
 const { adminAuthMiddleware } = require('../middlewares/auth.middleware');
+const { handleEventImagesUpload } = require('../middlewares/upload.middleware');
+
+// POST /api/v1/admin/events/upload
+router.post('/upload', adminAuthMiddleware, handleEventImagesUpload, (req, res) => {
+  return res.status(201).json(
+    successResponse({ urls: req.uploadedImages }, 'Event images uploaded successfully')
+  );
+});
 
 // GET /api/v1/admin/events
 router.get('/', adminAuthMiddleware, async (req, res) => {
   try {
+    // SRS 3.4: Auto-transition expired UPCOMING events to PAST
+    await Event.updateMany(
+      { status: EventStatus.UPCOMING, expiryTime: { $lt: new Date() } },
+      { $set: { status: EventStatus.PAST } }
+    );
+
     const events = await Event.find().sort({ eventDateTime: -1 });
     return res.json(successResponse(events));
   } catch (error) {
@@ -83,4 +97,3 @@ router.patch('/:id/cancel', adminAuthMiddleware, async (req, res) => {
 });
 
 module.exports = router;
-

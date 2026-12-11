@@ -1,9 +1,50 @@
 const express = require('express');
 const router = express.Router();
-const { successResponse, errorResponse, ErrorCode } = require('@temple/contracts');
-const { Notification } = require('@temple/database');
-const { validateNotification } = require('@temple/shared');
+const { successResponse, errorResponse, ErrorCode, TargetAudience, PaymentStatus } = require('@temple/contracts');
+const { Notification, Member, Contribution } = require('@temple/database');
+const { validateNotification, EmailTransport } = require('@temple/shared');
 const { adminAuthMiddleware } = require('../middlewares/auth.middleware');
+
+async function dispatchBroadcastEmails(notificationDoc) {
+  try {
+    const activeMembers = await Member.find({ isActive: true }).select('_id name email');
+    if (!activeMembers.length) return;
+
+    let recipients = activeMembers;
+
+    if (notificationDoc.targetAudience === TargetAudience.INDIVIDUAL) {
+      const targetSet = new Set((notificationDoc.targetMemberIds || []).map(String));
+      recipients = activeMembers.filter((m) => targetSet.has(String(m._id)));
+    } else if (
+      notificationDoc.targetAudience === TargetAudience.PAID ||
+      notificationDoc.targetAudience === TargetAudience.UNPAID
+    ) {
+      const paidMemberIds = await Contribution.distinct('memberId', { status: PaymentStatus.PAID });
+      const paidSet = new Set(paidMemberIds.map(String));
+      recipients = activeMembers.filter((m) =>
+        notificationDoc.targetAudience === TargetAudience.PAID
+          ? paidSet.has(String(m._id))
+          : !paidSet.has(String(m._id))
+      );
+    }
+
+    await Promise.allSettled(
+      recipients.map((member) =>
+        EmailTransport.sendMail({
+          to: member.email,
+          subject: `[Temple Notice] ${notificationDoc.title}`,
+          text: `Vanakkam ${member.name},\n\n${notificationDoc.message}\n\n— Sree Bathira Kaali Amman Kovil`,
+          consoleDetails: [
+            `Audience: ${notificationDoc.targetAudience}`,
+            `Message: ${notificationDoc.message}`
+          ]
+        })
+      )
+    );
+  } catch (err) {
+    console.warn('[Admin Notifications] Email broadcast failed:', err.message);
+  }
+}
 
 // GET /api/v1/admin/notifications
 router.get('/', adminAuthMiddleware, async (req, res) => {
@@ -33,6 +74,10 @@ router.post('/', adminAuthMiddleware, async (req, res) => {
     });
 
     const saved = await notif.save();
+
+    // SRS 8.4: Dispatch broadcast emails asynchronously without blocking response
+    dispatchBroadcastEmails(saved);
+
     return res.status(201).json(successResponse(saved, 'Notification broadcasted successfully'));
   } catch (error) {
     return res.status(500).json(errorResponse(ErrorCode.INTERNAL_SERVER_ERROR, error.message));
@@ -74,4 +119,3 @@ router.delete('/:id', adminAuthMiddleware, async (req, res) => {
 });
 
 module.exports = router;
-

@@ -7,6 +7,8 @@ try {
 
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
 const env = require('./config/env');
 
 let contracts;
@@ -35,11 +37,47 @@ const darshanRoutes = require('./routes/darshan.routes');
 
 const app = express();
 
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' }
+}));
+
+const allowedOrigins = (env.ADMIN_URL || 'http://localhost:3001')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
 app.use(cors({
-  origin: env.ADMIN_URL || 'http://localhost:3001',
+  origin: allowedOrigins.length === 1 ? allowedOrigins[0] : allowedOrigins,
   credentials: true
 }));
-app.use(express.json());
+app.use(express.json({ limit: '2mb' }));
+
+// Rate Limiting (bypassed in test runs)
+const skipInTest = () => env.NODE_ENV === 'test' || process.env.NODE_ENV === 'test';
+
+const adminAuthLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 25,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: skipInTest,
+  message: errorResponse(ErrorCode.VALIDATION_ERROR, 'Too many admin login attempts. Please wait 15 minutes.')
+});
+
+const adminApiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 350,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: skipInTest,
+  message: errorResponse(ErrorCode.VALIDATION_ERROR, 'Too many requests to admin API.')
+});
+
+app.use('/api/v1/admin/auth', adminAuthLimiter);
+app.use('/api/v1/admin', adminApiLimiter);
+
+// Serve local fallback uploaded event images
+app.use('/uploads', express.static(env.UPLOAD_DIR));
 
 // Health Check
 app.get(['/health', '/api/health'], (req, res) => {
@@ -75,13 +113,15 @@ app.use((err, req, res, next) => {
 if (require.main === module) {
   const startServer = async () => {
     try {
+      env.assertProductionConfig();
       await connectToDatabase(env.DATABASE_URL);
       app.listen(env.PORT, () => {
         console.log(`[Admin Server] Running on http://localhost:${env.PORT}`);
         console.log(`[Admin Server] Temple: Sree Bathira Kaali Amman Kovil`);
+        console.log(`[Admin Server] Storage Pipeline: ${env.isCloudinaryConfigured ? 'Cloudinary CDN active' : 'Local disk fallback (/uploads)'}`);
       });
     } catch (dbErr) {
-      console.error('[Admin Server] Failed to connect to database:', dbErr.message);
+      console.error('[Admin Server] Failed to start:', dbErr.message);
       process.exit(1);
     }
   };

@@ -16,7 +16,12 @@ import { defaultAvatar } from "@/assets";
  * @param {function} props.onDeleteAccountClick
  * @param {function} [props.onLogoutClick]
  */
-export default function ProfileHeaderCard({ member, onDeleteAccountClick, onLogoutClick }) {
+export default function ProfileHeaderCard({
+  member,
+  onEditProfileClick,
+  onDeleteAccountClick,
+  onLogoutClick,
+}) {
   if (!member) return null;
 
   const hasRedBorder = Boolean(member.hasRedBorder);
@@ -72,17 +77,29 @@ export default function ProfileHeaderCard({ member, onDeleteAccountClick, onLogo
       </div>
 
       {/* Account Actions */}
-      <div className="pt-3 border-t border-border flex justify-between items-center text-xs">
-        {onLogoutClick && (
-          <button
-            type="button"
-            onClick={onLogoutClick}
-            className="text-on-surface-muted hover:text-secondary font-semibold cursor-pointer text-xs transition-colors flex items-center gap-1"
-          >
-            <MaterialIcon name="logout" className="text-sm" />
-            <span>Sign Out</span>
-          </button>
-        )}
+      <div className="pt-3 border-t border-border flex flex-wrap justify-between items-center gap-3 text-xs">
+        <div className="flex items-center gap-4">
+          {onEditProfileClick && (
+            <button
+              type="button"
+              onClick={onEditProfileClick}
+              className="text-primary hover:text-[#C85A17] font-semibold cursor-pointer text-xs transition-colors flex items-center gap-1"
+            >
+              <MaterialIcon name="edit" className="text-sm" />
+              <span>Edit Profile</span>
+            </button>
+          )}
+          {onLogoutClick && (
+            <button
+              type="button"
+              onClick={onLogoutClick}
+              className="text-on-surface-muted hover:text-secondary font-semibold cursor-pointer text-xs transition-colors flex items-center gap-1"
+            >
+              <MaterialIcon name="logout" className="text-sm" />
+              <span>Sign Out</span>
+            </button>
+          )}
+        </div>
         <button
           type="button"
           onClick={onDeleteAccountClick}

@@ -69,6 +69,12 @@ function dispatchRequest(expressApp, { method = 'GET', url = '/', body = {}, hea
     res.getHeader = function(k) {
       return responseHeaders[k.toLowerCase()];
     };
+    res.removeHeader = function(k) {
+      delete responseHeaders[k.toLowerCase()];
+    };
+    res.getHeaders = function() {
+      return { ...responseHeaders };
+    };
     res.json = function(data) {
       if (!resolved) {
         resolved = true;
@@ -270,12 +276,13 @@ async function runTests() {
   });
 
   // 3. HTTP Endpoints Direct In-Memory Tests
-  await asyncTest('GET /health returns 200 with temple service information', async () => {
+  await asyncTest('GET /health returns 200 with temple service information and Helmet headers', async () => {
     const res = await dispatchRequest(app, { method: 'GET', url: '/health' });
     assert.strictEqual(res.status, 200);
     assert.strictEqual(res.body.success, true);
     assert.strictEqual(res.body.data.service, 'client-server');
     assert.strictEqual(res.body.data.temple, 'Sree Bathira Kaali Amman Kovil');
+    assert.strictEqual(res.headers['x-content-type-options'], 'nosniff');
   });
 
   await asyncTest('GET /unknown-route returns 404 with standardized ErrorCode.NOT_FOUND', async () => {

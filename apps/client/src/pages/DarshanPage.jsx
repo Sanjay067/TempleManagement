@@ -11,7 +11,7 @@ import {
 import { getDarshanFeed } from "@/features/darshan/services/darshanApi";
 
 export default function DarshanPage() {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ["darshan-feed"],
     queryFn: getDarshanFeed,
   });
@@ -24,6 +24,16 @@ export default function DarshanPage() {
           <div className="h-64 bg-surface-muted rounded-2xl" />
           <div className="h-32 bg-surface-muted rounded-xl" />
           <div className="h-48 bg-surface-muted rounded-2xl" />
+        </div>
+      </PageWrapper>
+    );
+  }
+
+  if (isError && !data) {
+    return (
+      <PageWrapper>
+        <div className="bg-surface-card rounded-2xl border border-border p-6 text-center text-xs text-on-surface-muted">
+          Unable to load Darshan feed right now. Please refresh shortly.
         </div>
       </PageWrapper>
     );

@@ -8,12 +8,15 @@ import api from "./api";
 export async function getGallery() {
   try {
     const res = await api.get("/gallery");
-    if (res.data?.success && Array.isArray(res.data?.data) && res.data.data.length > 0) {
+    if (res.data?.success && Array.isArray(res.data?.data)) {
       return res.data.data;
     }
     return null;
   } catch (err) {
-    console.info("[GalleryApi] Using local fallback:", err.message);
-    return null;
+    if (import.meta.env.DEV) {
+      console.info("[GalleryApi] Using local dev fallback:", err.message);
+      return null;
+    }
+    throw err;
   }
 }

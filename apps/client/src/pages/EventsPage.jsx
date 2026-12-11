@@ -21,11 +21,15 @@ export default function EventsPage() {
         }
       } catch {
         if (mounted) {
-          const fallback =
-            tab === "upcoming"
-              ? mockEventsData.filter((e) => !e.isPast && e.status !== "CANCELLED")
-              : mockEventsData.filter((e) => e.isPast || e.status === "CANCELLED");
-          setEvents(fallback);
+          if (import.meta.env.DEV) {
+            const fallback =
+              tab === "upcoming"
+                ? mockEventsData.filter((e) => !e.isPast && e.status !== "CANCELLED")
+                : mockEventsData.filter((e) => e.isPast || e.status === "CANCELLED");
+            setEvents(fallback);
+          } else {
+            setEvents([]);
+          }
         }
       } finally {
         if (mounted) setIsLoading(false);
