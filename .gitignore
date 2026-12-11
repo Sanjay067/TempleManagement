@@ -70,6 +70,15 @@ web_modules/
 .env.*
 !.env.example
 
+# Local database seed scripts and data (never staged in git)
+*seed*.js
+seeds/
+packages/database/seeds/
+scripts/seed/
+
+# Local uploaded files (fallback when Cloudinary is disabled)
+uploads/
+
 # parcel-bundler cache (https://parceljs.org/)
 .cache
 .parcel-cache

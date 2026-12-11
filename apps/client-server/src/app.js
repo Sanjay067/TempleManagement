@@ -1,20 +1,94 @@
+const dns = require('dns');
+try {
+  dns.setServers(['8.8.8.8', '8.8.4.4']);
+} catch {
+  // Ignore if DNS servers cannot be modified
+}
+
 const express = require('express');
 const cors = require('cors');
-const { successResponse, errorResponse, ErrorCode } = require('../../../packages/contracts');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
+const env = require('./config/env');
+const apiRoutes = require('./routes');
+const errorHandler = require('./middlewares/error.middleware');
+
+let contracts;
+try {
+  contracts = require('@temple/contracts');
+} catch {
+  contracts = require('../../../packages/contracts');
+}
+const { successResponse, errorResponse, ErrorCode } = contracts;
 
 const app = express();
 
-app.use(cors());
-app.use(express.json());
+// Security Headers (allow cross-origin media embeds from client/admin portals)
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' }
+}));
+
+// Standard Middlewares
+const allowedOrigins = (env.CLIENT_URL || 'http://localhost:3000')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+app.use(cors({
+  origin: allowedOrigins.length === 1 ? allowedOrigins[0] : allowedOrigins,
+  credentials: true
+}));
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+
+// Rate Limiting (bypassed in test runs)
+const skipInTest = () => env.NODE_ENV === 'test' || process.env.NODE_ENV === 'test';
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: skipInTest,
+  message: errorResponse(ErrorCode.VALIDATION_ERROR, 'Too many authentication attempts. Please try again later.')
+});
+
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 250,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: skipInTest,
+  message: errorResponse(ErrorCode.VALIDATION_ERROR, 'Too many requests. Please slow down.')
+});
+
+app.use('/api/v1/auth', authLimiter);
+app.use('/api/v1', apiLimiter);
+
+// Serve static uploaded files (payment proof screenshots, avatars)
+app.use('/uploads', express.static(env.UPLOAD_DIR));
 
 // Health Check
 app.get('/health', (req, res) => {
-  res.json(successResponse({ status: 'healthy', service: 'client-server' }));
+  res.json(successResponse({
+    status: 'healthy',
+    service: 'client-server',
+    temple: 'Sree Bathira Kaali Amman Kovil',
+    timestamp: new Date().toISOString()
+  }));
 });
+
+// Mount modular API v1 routes
+app.use('/api/v1', apiRoutes);
 
 // 404 Handler
 app.use((req, res) => {
-  res.status(404).json(errorResponse(ErrorCode.NOT_FOUND, `Route not found: ${req.originalUrl}`));
+  res.status(404).json(
+    errorResponse(ErrorCode.NOT_FOUND, `Route not found: ${req.method} ${req.originalUrl}`)
+  );
 });
+
+// Centralized Error Handler
+app.use(errorHandler);
 
 module.exports = app;

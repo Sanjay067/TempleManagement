@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@theme {
+  /* Colors */
+  --color-primary: #D96B27;
+  --color-primary-hover: #C85A17;
+  --color-primary-active: #B34E11;
+  --color-secondary: #8B1E1E;
+  --color-accent: #E5A93C;
+  --color-accent-gold: #F3C05C;
+
+  --color-surface: #FAF7F2;
+  --color-surface-card: #FFFFFF;
+  --color-surface-muted: #F3ECE1;
+
+  --color-on-surface: #2D241E;
+  --color-on-surface-muted: #5C4D42;
+
+  --color-border: #EFE6D8;
+  --color-border-accent: #E5A93C;
+
+  --color-success: #1B7F48;
+  --color-warning: #C27803;
+  --color-error: #C53030;
+  --color-fraud: #DC2626;
+
+  /* Fonts */
+  --font-display: "Cinzel", serif;
+  --font-headline: "Cinzel", serif;
+  --font-title: "Outfit", sans-serif;
+  --font-body: "Outfit", sans-serif;
+  --font-label: "Outfit", sans-serif;
+}
