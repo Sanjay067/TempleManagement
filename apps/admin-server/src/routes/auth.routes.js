@@ -42,6 +42,7 @@ router.post('/login', async (req, res) => {
       return res.status(400).json(errorResponse(ErrorCode.VALIDATION_ERROR, 'Email and password are required.'));
     }
 
+    console.log("Req receiver 123!");
     const normalizedEmail = String(email).toLowerCase().trim();
     const dbAdmin = await Admin.findOne({ email: normalizedEmail });
 
