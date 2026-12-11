@@ -4,7 +4,7 @@ A digital platform for temple members to follow temple events, daily pooja sched
 
 ---
 
-## 🏛️ Architecture & Workspace Domains
+## Architecture & Workspace Domains
 
 This monorepo is organized into distinct domain workspaces to maintain clean separation of concerns while sharing core business logic:
 
@@ -16,7 +16,7 @@ This monorepo is organized into distinct domain workspaces to maintain clean sep
 
 ---
 
-## 📂 Repository Structure
+## Repository Structure
 
 ```
 temple-management/
@@ -46,7 +46,7 @@ temple-management/
 
 ---
 
-## 📖 Key Documentation
+## Key Documentation
 
 Please review the shared specifications before adding or changing business logic:
 - **[Requirements (SRS V1)](./docs/requirements.md)**: Official scope, rules, and 8 core principles.
@@ -59,7 +59,7 @@ Please review the shared specifications before adding or changing business logic
 
 ---
 
-## ⚡ Non-Negotiable Shared Rules
+## Rules
 
 1. **Zero Raw Enum Literals**: Never hardcode status strings (`'PAID'`, `'PENDING'`) in controllers. Import them from `@temple/contracts`.
 2. **Never Duplicate Validation**: Use schemas from `@temple/shared/validators`.
