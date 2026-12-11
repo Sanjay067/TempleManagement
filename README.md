@@ -1,6 +1,6 @@
 # Temple Management System
 
-A digital platform for temple members to follow temple events, daily pooja schedules and announcements, submit contribution payment proofs, and track their personal contribution history — supported by a dedicated admin dashboard for temple operations.
+A digital platform for temple members to follow temple events, daily pooja schedules and announcements, submit contribution payment proofs, and track their personal contribution history - supported by a dedicated admin dashboard for temple operations.
 
 ---
 
