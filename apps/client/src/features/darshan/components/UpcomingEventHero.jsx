@@ -48,6 +48,12 @@ export default function UpcomingEventHero({ event }) {
           <img
             src={event.imageUrl || defaultTempleBanner}
             alt={event.title}
+            onError={(e) => {
+              if (!e.currentTarget.dataset.fallbackApplied) {
+                e.currentTarget.dataset.fallbackApplied = "1";
+                e.currentTarget.src = defaultTempleBanner;
+              }
+            }}
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />

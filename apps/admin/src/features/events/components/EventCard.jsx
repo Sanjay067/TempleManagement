@@ -3,8 +3,7 @@ import { EventStatus } from '../../../contracts';
 import { EventStatusBadge } from '../../../components/ui';
 import { formatDateTimeIN } from '../../../utils/formatters';
 
-const DEFAULT_TEMPLE_IMAGE =
-  'https://images.unsplash.com/photo-1582510003544-4d00b7f74220?w=800&auto=format&fit=crop&q=80';
+const DEFAULT_TEMPLE_IMAGE = '/images/default-temple-banner.jpg';
 
 export default function EventCard({ event, onEdit, onCancel }) {
   const displayImage = event.images && event.images.length > 0 ? event.images[0] : DEFAULT_TEMPLE_IMAGE;
@@ -21,6 +20,12 @@ export default function EventCard({ event, onEdit, onCancel }) {
         <img
           src={displayImage}
           alt={event.title}
+          onError={(e) => {
+            if (!e.currentTarget.dataset.fallbackApplied) {
+              e.currentTarget.dataset.fallbackApplied = '1';
+              e.currentTarget.src = DEFAULT_TEMPLE_IMAGE;
+            }
+          }}
           className={`w-full h-full object-cover ${isCancelled ? 'grayscale-50' : ''}`}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
