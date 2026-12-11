@@ -78,21 +78,21 @@ function dispatchRequest(expressApp, { method = 'GET', url = '/', body = {}, hea
     res.json = function(data) {
       if (!resolved) {
         resolved = true;
-        resolve({ status: statusCode, headers: responseHeaders, body: data });
+        resolve({ status: this.statusCode, headers: responseHeaders, body: data });
       }
       return this;
     };
     res.send = function(data) {
       if (!resolved) {
         resolved = true;
-        resolve({ status: statusCode, headers: responseHeaders, body: data });
+        resolve({ status: this.statusCode, headers: responseHeaders, body: data });
       }
       return this;
     };
     res.end = function(data) {
       if (!resolved) {
         resolved = true;
-        resolve({ status: statusCode, headers: responseHeaders, body: data });
+        resolve({ status: this.statusCode, headers: responseHeaders, body: data });
       }
     };
 
@@ -283,6 +283,21 @@ async function runTests() {
     assert.strictEqual(res.body.data.service, 'client-server');
     assert.strictEqual(res.body.data.temple, 'Sree Bathira Kaali Amman Kovil');
     assert.strictEqual(res.headers['x-content-type-options'], 'nosniff');
+  });
+
+  await asyncTest('OPTIONS preflight returns CORS allow headers for configured CLIENT_URL', async () => {
+    const allowedOrigin = (env.CLIENT_URL || 'http://localhost:3000').split(',')[0].trim().replace(/\/+$/, '');
+    const res = await dispatchRequest(app, {
+      method: 'OPTIONS',
+      url: '/api/v1/auth/login',
+      headers: {
+        origin: allowedOrigin,
+        'access-control-request-method': 'POST',
+        'access-control-request-headers': 'content-type,authorization'
+      }
+    });
+    assert.strictEqual(res.status, 204);
+    assert.strictEqual(res.headers['access-control-allow-origin'], allowedOrigin);
   });
 
   await asyncTest('GET /unknown-route returns 404 with standardized ErrorCode.NOT_FOUND', async () => {

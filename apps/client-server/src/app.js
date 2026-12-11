@@ -23,33 +23,58 @@ const { successResponse, errorResponse, ErrorCode } = contracts;
 
 const app = express();
 
+// Required on Render / reverse-proxied hosts so express-rate-limit reads client IP safely
+app.set('trust proxy', 1);
+
 // Security Headers (allow cross-origin media embeds from client/admin portals)
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' }
 }));
 
-// Standard Middlewares
-const allowedOrigins = (env.CLIENT_URL || 'http://localhost:3000')
+const normalizeOrigin = (origin) => String(origin || '').trim().replace(/\/+$/, '');
+const configuredOrigins = [
+  env.CLIENT_URL || 'http://localhost:3000',
+  process.env.CORS_ORIGINS || ''
+]
+  .join(',')
   .split(',')
-  .map((o) => o.trim())
+  .map(normalizeOrigin)
   .filter(Boolean);
 
-app.use(cors({
-  origin: allowedOrigins.length === 1 ? allowedOrigins[0] : allowedOrigins,
-  credentials: true
-}));
+const corsOptions = {
+  origin: (requestOrigin, callback) => {
+    if (!requestOrigin) {
+      return callback(null, true);
+    }
+    const cleanOrigin = normalizeOrigin(requestOrigin);
+    if (configuredOrigins.includes(cleanOrigin) || configuredOrigins.includes('*')) {
+      return callback(null, true);
+    }
+    console.warn(`[Client CORS Blocked] Origin "${cleanOrigin}" not in allowed origins:`, configuredOrigins);
+    const corsErr = new Error(`CORS policy blocked origin: ${cleanOrigin}`);
+    corsErr.status = 403;
+    return callback(corsErr);
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
-// Rate Limiting (bypassed in test runs)
-const skipInTest = () => env.NODE_ENV === 'test' || process.env.NODE_ENV === 'test';
+// Rate Limiting (bypassed in test runs and OPTIONS preflight requests)
+const skipLimiter = (req) =>
+  req.method === 'OPTIONS' || env.NODE_ENV === 'test' || process.env.NODE_ENV === 'test';
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 30,
   standardHeaders: true,
   legacyHeaders: false,
-  skip: skipInTest,
+  skip: skipLimiter,
   message: errorResponse(ErrorCode.VALIDATION_ERROR, 'Too many authentication attempts. Please try again later.')
 });
 
@@ -58,7 +83,7 @@ const apiLimiter = rateLimit({
   max: 250,
   standardHeaders: true,
   legacyHeaders: false,
-  skip: skipInTest,
+  skip: skipLimiter,
   message: errorResponse(ErrorCode.VALIDATION_ERROR, 'Too many requests. Please slow down.')
 });
 

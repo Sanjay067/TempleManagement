@@ -37,30 +37,56 @@ const darshanRoutes = require('./routes/darshan.routes');
 
 const app = express();
 
+// Required on Render / reverse-proxied hosts so express-rate-limit reads client IP safely
+app.set('trust proxy', 1);
+
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' }
 }));
 
-const allowedOrigins = (env.ADMIN_URL || 'http://localhost:3001')
+const normalizeOrigin = (origin) => String(origin || '').trim().replace(/\/+$/, '');
+const configuredOrigins = [
+  env.ADMIN_URL || 'http://localhost:3001',
+  process.env.CORS_ORIGINS || ''
+]
+  .join(',')
   .split(',')
-  .map((o) => o.trim())
+  .map(normalizeOrigin)
   .filter(Boolean);
 
-app.use(cors({
-  origin: allowedOrigins.length === 1 ? allowedOrigins[0] : allowedOrigins,
-  credentials: true
-}));
+const corsOptions = {
+  origin: (requestOrigin, callback) => {
+    if (!requestOrigin) {
+      return callback(null, true);
+    }
+    const cleanOrigin = normalizeOrigin(requestOrigin);
+    if (configuredOrigins.includes(cleanOrigin) || configuredOrigins.includes('*')) {
+      return callback(null, true);
+    }
+    console.warn(`[Admin CORS Blocked] Origin "${cleanOrigin}" not in allowed origins:`, configuredOrigins);
+    const corsErr = new Error(`CORS policy blocked origin: ${cleanOrigin}`);
+    corsErr.status = 403;
+    return callback(corsErr);
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 app.use(express.json({ limit: '2mb' }));
 
-// Rate Limiting (bypassed in test runs)
-const skipInTest = () => env.NODE_ENV === 'test' || process.env.NODE_ENV === 'test';
+// Rate Limiting (bypassed in test runs and OPTIONS preflight requests)
+const skipLimiter = (req) =>
+  req.method === 'OPTIONS' || env.NODE_ENV === 'test' || process.env.NODE_ENV === 'test';
 
 const adminAuthLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 25,
   standardHeaders: true,
   legacyHeaders: false,
-  skip: skipInTest,
+  skip: skipLimiter,
   message: errorResponse(ErrorCode.VALIDATION_ERROR, 'Too many admin login attempts. Please wait 15 minutes.')
 });
 
@@ -69,7 +95,7 @@ const adminApiLimiter = rateLimit({
   max: 350,
   standardHeaders: true,
   legacyHeaders: false,
-  skip: skipInTest,
+  skip: skipLimiter,
   message: errorResponse(ErrorCode.VALIDATION_ERROR, 'Too many requests to admin API.')
 });
 
@@ -118,6 +144,7 @@ if (require.main === module) {
       app.listen(env.PORT, () => {
         console.log(`[Admin Server] Running on http://localhost:${env.PORT}`);
         console.log(`[Admin Server] Temple: Sree Bathira Kaali Amman Kovil`);
+        console.log(`[Admin Server] Allowed CORS Origins: ${configuredOrigins.join(', ')}`);
         console.log(`[Admin Server] Storage Pipeline: ${env.isCloudinaryConfigured ? 'Cloudinary CDN active' : 'Local disk fallback (/uploads)'}`);
       });
     } catch (dbErr) {

@@ -63,21 +63,21 @@ function dispatchRequest(expressApp, { method = 'GET', url = '/', body = {}, hea
     res.json = function (data) {
       if (!resolved) {
         resolved = true;
-        resolve({ status: statusCode, headers: responseHeaders, body: data });
+        resolve({ status: this.statusCode, headers: responseHeaders, body: data });
       }
       return this;
     };
     res.send = function (data) {
       if (!resolved) {
         resolved = true;
-        resolve({ status: statusCode, headers: responseHeaders, body: data });
+        resolve({ status: this.statusCode, headers: responseHeaders, body: data });
       }
       return this;
     };
     res.end = function (data) {
       if (!resolved) {
         resolved = true;
-        resolve({ status: statusCode, headers: responseHeaders, body: data });
+        resolve({ status: this.statusCode, headers: responseHeaders, body: data });
       }
     };
 
@@ -249,6 +249,21 @@ async function runTests() {
     const res = await dispatchRequest(app, { method: 'GET', url: '/health' });
     assert.strictEqual(res.status, 200);
     assert(res.headers['x-content-type-options'] === 'nosniff', 'Helmet X-Content-Type-Options expected');
+  });
+
+  await asyncTest('OPTIONS preflight returns CORS allow headers for configured ADMIN_URL', async () => {
+    const allowedOrigin = (env.ADMIN_URL || 'http://localhost:3001').split(',')[0].trim().replace(/\/+$/, '');
+    const res = await dispatchRequest(app, {
+      method: 'OPTIONS',
+      url: '/api/v1/admin/auth/login',
+      headers: {
+        origin: allowedOrigin,
+        'access-control-request-method': 'POST',
+        'access-control-request-headers': 'content-type,authorization'
+      }
+    });
+    assert.strictEqual(res.status, 204);
+    assert.strictEqual(res.headers['access-control-allow-origin'], allowedOrigin);
   });
 
   console.log('\n====================================================');
