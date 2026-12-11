@@ -59,6 +59,38 @@ const setStored = (key, data) => {
   localStorage.setItem(key, JSON.stringify(data));
 };
 
+function parseAddressParts(rawAddress = '') {
+  const str = String(rawAddress || '').trim();
+  if (!str) return { building: '', district: '', pinCode: '' };
+
+  let pinCode = '';
+  let remainder = str;
+  const pinMatch = str.match(/(?:-|,|\s)\s*(\d{6})\s*$/);
+  if (pinMatch) {
+    pinCode = pinMatch[1];
+    remainder = str.slice(0, pinMatch.index).trim().replace(/[,\-]+$/, '').trim();
+  }
+
+  const lastCommaIdx = remainder.lastIndexOf(',');
+  if (lastCommaIdx !== -1) {
+    return {
+      building: remainder.slice(0, lastCommaIdx).trim(),
+      district: remainder.slice(lastCommaIdx + 1).trim(),
+      pinCode
+    };
+  }
+
+  return { building: remainder, district: '', pinCode };
+}
+
+function formatAddress({ building = '', district = '', pinCode = '' } = {}) {
+  const b = String(building).trim();
+  const d = String(district).trim();
+  const p = String(pinCode).trim();
+  const locality = [b, d].filter(Boolean).join(', ');
+  return p ? `${locality}${locality ? ' - ' : ''}${p}` : locality;
+}
+
 export const api = {
   // Reset all to sample temple seed data
   resetDemoData: () => {
@@ -392,14 +424,51 @@ export const api = {
     const enriched = members.map(m => {
       const memberContributions = contributions.filter(c => c.memberId === m._id && c.status === PaymentStatus.PAID);
       const totalContributed = memberContributions.reduce((sum, c) => sum + Number(c.amount || 0), 0);
+      const parsed = parseAddressParts(m.address);
+      const building = (m.building || parsed.building || '').trim();
+      const district = (m.district || parsed.district || '').trim();
+      const pinCode = (m.pinCode || parsed.pinCode || '').trim();
+      const address = m.address || formatAddress({ building, district, pinCode });
       return {
         ...m,
+        building,
+        district,
+        pinCode,
+        address,
         totalContributed,
         contributionCount: memberContributions.length
       };
     });
 
     return { success: true, data: enriched };
+  },
+
+  updateMemberAddress: async (memberId, { building, district, pinCode }) => {
+    const cleanedBuilding = (building || '').trim();
+    const cleanedDistrict = (district || '').trim();
+    const cleanedPinCode = String(pinCode || '').trim();
+
+    if (!cleanedBuilding) throw new Error('Building / Street is required.');
+    if (!cleanedDistrict) throw new Error('District is required.');
+    if (!/^\d{6}$/.test(cleanedPinCode)) throw new Error('Valid 6-digit PIN Code is required.');
+
+    const members = getStored(STORAGE_KEYS.MEMBERS);
+    const index = members.findIndex(m => m._id === memberId);
+    if (index === -1) throw new Error('Member not found');
+
+    members[index] = {
+      ...members[index],
+      building: cleanedBuilding,
+      district: cleanedDistrict,
+      pinCode: cleanedPinCode,
+      address: formatAddress({
+        building: cleanedBuilding,
+        district: cleanedDistrict,
+        pinCode: cleanedPinCode
+      })
+    };
+    setStored(STORAGE_KEYS.MEMBERS, members);
+    return { success: true, data: members[index] };
   },
 
   getMemberFraudHistory: async (memberId) => {

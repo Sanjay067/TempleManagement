@@ -1,7 +1,10 @@
 const jwt = require('jsonwebtoken');
 const { errorResponse, ErrorCode } = require('@temple/contracts');
 
-const ADMIN_JWT_SECRET = process.env.ADMIN_JWT_SECRET || 'temple_admin_secret_key_v1';
+const ADMIN_JWT_SECRET =
+  process.env.ADMIN_JWT_SECRET ||
+  process.env.JWT_SECRET ||
+  'temple_admin_secret_key_v1';
 
 function adminAuthMiddleware(req, res, next) {
   const authHeader = req.headers.authorization;

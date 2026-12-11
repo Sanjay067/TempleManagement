@@ -1,8 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const { successResponse, errorResponse, ErrorCode, PaymentStatus, EventStatus } = require('@temple/contracts');
-const { Member, Contribution, Event } = require('@temple/database');
+const { Member, Contribution, Event, isDatabaseConnected } = require('@temple/database');
 const { adminAuthMiddleware } = require('../middlewares/auth.middleware');
+const { fallbackStore } = require('../services/fallbackStore');
 
 // GET /api/v1/admin/dashboard/stats
 router.get('/stats', adminAuthMiddleware, async (req, res) => {
@@ -13,7 +14,7 @@ router.get('/stats', adminAuthMiddleware, async (req, res) => {
     let upcomingCount = 0;
     let upcomingEvents = [];
 
-    try {
+    if (isDatabaseConnected()) {
       totalMembers = await Member.countDocuments({ isActive: true });
       const paidAgg = await Contribution.aggregate([
         { $match: { status: PaymentStatus.PAID } },
@@ -25,12 +26,18 @@ router.get('/stats', adminAuthMiddleware, async (req, res) => {
       upcomingEvents = await Event.find({ status: EventStatus.UPCOMING })
         .sort({ eventDateTime: 1 })
         .limit(3);
-    } catch {
-      // Fallback demo stats if DB is uninitialized
-      totalMembers = 5;
-      totalCollected = 10753;
-      pendingCount = 2;
-      upcomingCount = 3;
+    } else {
+      // Immediate fallback stats when running without live MongoDB
+      totalMembers = fallbackStore.members.filter(m => m.isActive).length;
+      totalCollected = fallbackStore.contributions
+        .filter(c => c.status === PaymentStatus.PAID)
+        .reduce((sum, c) => sum + Number(c.amount || 0), 0);
+      pendingCount = fallbackStore.contributions.filter(c => c.status === PaymentStatus.PENDING).length;
+      const upcoming = fallbackStore.events
+        .filter(e => e.status === EventStatus.UPCOMING)
+        .sort((a, b) => new Date(a.eventDateTime) - new Date(b.eventDateTime));
+      upcomingCount = upcoming.length;
+      upcomingEvents = upcoming.slice(0, 3);
     }
 
     return res.json(successResponse({

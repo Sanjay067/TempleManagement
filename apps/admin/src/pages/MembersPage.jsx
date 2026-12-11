@@ -10,6 +10,12 @@ export default function MembersPage() {
   const [fraudHistory, setFraudHistory] = useState([]);
   const [fraudModalOpen, setFraudModalOpen] = useState(false);
 
+  // Edit Address Modal (3-field split: Building / Street, District, PIN Code)
+  const [addressModalOpen, setAddressModalOpen] = useState(false);
+  const [editingMember, setEditingMember] = useState(null);
+  const [addressForm, setAddressForm] = useState({ building: '', district: '', pinCode: '' });
+  const [addressError, setAddressError] = useState('');
+
   useEffect(() => {
     loadMembers();
   }, []);
@@ -53,6 +59,42 @@ export default function MembersPage() {
       } catch (err) {
         alert(err.message);
       }
+    }
+  };
+
+  const handleOpenEditAddress = (member) => {
+    setEditingMember(member);
+    setAddressForm({
+      building: member.building || '',
+      district: member.district || '',
+      pinCode: member.pinCode || ''
+    });
+    setAddressError('');
+    setAddressModalOpen(true);
+  };
+
+  const handleSaveAddress = async (e) => {
+    e.preventDefault();
+    if (!addressForm.building.trim()) {
+      setAddressError('Building / Street is required.');
+      return;
+    }
+    if (!addressForm.district.trim()) {
+      setAddressError('District is required.');
+      return;
+    }
+    if (!/^\d{6}$/.test(addressForm.pinCode.trim())) {
+      setAddressError('Valid 6-digit PIN Code (Postal Code) is required.');
+      return;
+    }
+
+    try {
+      await api.updateMemberAddress(editingMember._id, addressForm);
+      setAddressModalOpen(false);
+      setEditingMember(null);
+      loadMembers();
+    } catch (err) {
+      setAddressError(err.message);
     }
   };
 
@@ -173,8 +215,27 @@ export default function MembersPage() {
                       </td>
 
                       {/* Address */}
-                      <td className="py-3.5 px-4 text-xs text-on-surface-muted max-w-[180px]">
-                        <span className="line-clamp-2">{member.address}</span>
+                      <td className="py-3.5 px-4 text-xs text-on-surface-muted max-w-[220px]">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="space-y-0.5 min-w-0">
+                            <div className="text-secondary font-medium truncate" title={member.building || member.address}>
+                              {member.building || member.address}
+                            </div>
+                            {(member.district || member.pinCode) && (
+                              <div className="text-[11px] text-on-surface-muted font-mono truncate">
+                                {[member.district, member.pinCode ? `PIN: ${member.pinCode}` : ''].filter(Boolean).join(' · ')}
+                              </div>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditAddress(member)}
+                            className="p-1 rounded-lg text-on-surface-muted hover:text-primary hover:bg-primary/10 transition shrink-0"
+                            title="Edit Address"
+                          >
+                            <span className="material-symbols-outlined text-sm">edit</span>
+                          </button>
+                        </div>
                       </td>
 
                       {/* Total Contributed */}
@@ -348,6 +409,100 @@ export default function MembersPage() {
                 {selectedMember.hasRedBorder ? 'Clear Red Border' : 'Apply Red Border'}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Address Modal */}
+      {addressModalOpen && editingMember && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+          <div className="bg-surface-card rounded-2xl max-w-md w-full p-6 shadow-2xl border border-border">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
+              <div>
+                <h3 className="font-headline font-bold text-secondary text-sm">
+                  Update Address — {editingMember.name}
+                </h3>
+                <p className="text-[11px] text-on-surface-muted">
+                  Enter complete Building / Street, District, and PIN Code details
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAddressModalOpen(false)}
+                className="text-on-surface-muted hover:text-secondary p-1"
+              >
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+
+            {addressError && (
+              <div className="mt-3 p-2.5 rounded-xl bg-error/10 text-error text-xs border border-error/20">
+                {addressError}
+              </div>
+            )}
+
+            <form onSubmit={handleSaveAddress} className="mt-4 space-y-3.5 text-xs">
+              <div>
+                <label className="block font-bold text-secondary mb-1">Building / Street *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. 14 Sannadhi Street"
+                  value={addressForm.building}
+                  onChange={(e) => setAddressForm({ ...addressForm, building: e.target.value })}
+                  className="w-full p-2.5 border border-border rounded-xl focus:ring-2 focus:ring-primary focus:outline-none bg-surface text-secondary font-body"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-secondary mb-1">District *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Madurai"
+                    value={addressForm.district}
+                    onChange={(e) => setAddressForm({ ...addressForm, district: e.target.value })}
+                    className="w-full p-2.5 border border-border rounded-xl focus:ring-2 focus:ring-primary focus:outline-none bg-surface text-secondary font-body"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-secondary mb-1">PIN Code (Postal Code) *</label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={6}
+                    inputMode="numeric"
+                    placeholder="e.g. 625001"
+                    value={addressForm.pinCode}
+                    onChange={(e) =>
+                      setAddressForm({
+                        ...addressForm,
+                        pinCode: e.target.value.replace(/\D/g, '').slice(0, 6)
+                      })
+                    }
+                    className="w-full p-2.5 border border-border rounded-xl focus:ring-2 focus:ring-primary focus:outline-none bg-surface text-secondary font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-border">
+                <button
+                  type="button"
+                  onClick={() => setAddressModalOpen(false)}
+                  className="px-4 py-2 border border-border rounded-full font-semibold text-on-surface-muted hover:bg-surface-muted"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 bg-primary hover:bg-[#C85A17] text-white font-bold rounded-full shadow-sm"
+                >
+                  Save Address
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

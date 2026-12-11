@@ -1,8 +1,9 @@
 const express = require('express');
 const router = express.Router();
+const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { successResponse, errorResponse, ErrorCode } = require('@temple/contracts');
-const { Admin } = require('@temple/database');
+const { Admin, isDatabaseConnected } = require('@temple/database');
 const { ADMIN_JWT_SECRET } = require('../middlewares/auth.middleware');
 
 // POST /api/v1/admin/auth/login
@@ -31,22 +32,26 @@ router.post('/login', async (req, res) => {
     }
 
     // Check database if populated
-    try {
-      const dbAdmin = await Admin.findOne({ email: email.toLowerCase().trim() });
-      if (dbAdmin) {
-        // for hashed check
-        const token = jwt.sign(
-          { _id: dbAdmin._id, email: dbAdmin.email },
-          ADMIN_JWT_SECRET,
-          { expiresIn: '7d' }
-        );
-        return res.json(successResponse({
-          token,
-          admin: { _id: dbAdmin._id, name: dbAdmin.name, email: dbAdmin.email }
-        }, 'Login successful'));
+    if (isDatabaseConnected()) {
+      try {
+        const dbAdmin = await Admin.findOne({ email: email.toLowerCase().trim() });
+        if (dbAdmin && dbAdmin.passwordHash) {
+          const passwordMatches = await bcrypt.compare(password, dbAdmin.passwordHash);
+          if (passwordMatches) {
+            const token = jwt.sign(
+              { _id: dbAdmin._id, email: dbAdmin.email },
+              ADMIN_JWT_SECRET,
+              { expiresIn: '7d' }
+            );
+            return res.json(successResponse({
+              token,
+              admin: { _id: dbAdmin._id, name: dbAdmin.name, email: dbAdmin.email }
+            }, 'Login successful'));
+          }
+        }
+      } catch {
+        // db fallback
       }
-    } catch {
-      // db fallback
     }
 
     return res.status(401).json(errorResponse(ErrorCode.UNAUTHORIZED, 'Invalid email or password.'));
