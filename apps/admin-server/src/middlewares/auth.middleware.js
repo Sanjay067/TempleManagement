@@ -1,11 +1,18 @@
 const jwt = require('jsonwebtoken');
-const { errorResponse, ErrorCode } = require('@temple/contracts');
+const env = require('../config/env');
 
-const ADMIN_JWT_SECRET =
-  process.env.ADMIN_JWT_SECRET ||
-  process.env.JWT_SECRET ||
-  'temple_admin_secret_key_v1';
+let contracts;
+try {
+  contracts = require('@temple/contracts');
+} catch {
+  contracts = require('../../../../packages/contracts');
+}
+const { errorResponse, ErrorCode } = contracts;
 
+/**
+ * Strict Admin JWT Authentication Middleware.
+ * Uses ADMIN_JWT_SECRET (isolated from client-server MEMBER_JWT_SECRET).
+ */
 function adminAuthMiddleware(req, res, next) {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -14,26 +21,18 @@ function adminAuthMiddleware(req, res, next) {
 
   const token = authHeader.split(' ')[1];
   try {
-    // For demo or testing tokens
-    if (token === 'temple_jwt_admin_session_valid') {
-      req.admin = {
-        _id: 'admin_001',
-        email: 'admin@temple.org',
-        role: 'SUPER_ADMIN'
-      };
-      return next();
+    const decoded = jwt.verify(token, env.ADMIN_JWT_SECRET);
+    if (!decoded || !decoded._id || decoded.scope !== 'ADMIN') {
+      return res.status(401).json(errorResponse(ErrorCode.UNAUTHORIZED, 'Invalid admin token scope.'));
     }
 
-    const decoded = jwt.verify(token, ADMIN_JWT_SECRET);
     req.admin = decoded;
     next();
-  } catch (err) {
-    return res.status(401).json(errorResponse(ErrorCode.UNAUTHORIZED, 'Invalid or expired token.'));
+  } catch {
+    return res.status(401).json(errorResponse(ErrorCode.UNAUTHORIZED, 'Invalid or expired admin session token.'));
   }
 }
 
 module.exports = {
-  adminAuthMiddleware,
-  ADMIN_JWT_SECRET
+  adminAuthMiddleware
 };
-

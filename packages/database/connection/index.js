@@ -1,3 +1,4 @@
+const dns = require('dns');
 const mongoose = require('mongoose');
 
 // Fail fast instead of waiting 10s for Mongoose command buffering when DB is offline.
@@ -26,17 +27,27 @@ async function connectToDatabase(uri = process.env.DATABASE_URL || 'mongodb://lo
     return mongoose.connection;
   }
 
+  const isSrvUri = typeof uri === 'string' && uri.startsWith('mongodb+srv://');
   const isLocalUri = typeof uri === 'string' && (uri.includes('localhost') || uri.includes('127.0.0.1'));
+
+  if (isSrvUri) {
+    // Use Google Public DNS for Atlas SRV resolution when needed
+    try {
+      dns.setServers(['8.8.8.8', '8.8.4.4']);
+    } catch {
+      // Ignore in environments where setting DNS servers is restricted
+    }
+  }
 
   try {
     const conn = await mongoose.connect(uri, {
       autoIndex: true,
-      serverSelectionTimeoutMS: 2000,
-      connectTimeoutMS: 2000,
+      serverSelectionTimeoutMS: 4000,
+      connectTimeoutMS: 4000,
       ...(isLocalUri ? { family: 4 } : {})
     });
     isConnected = true;
-    console.log(`[Database] Connected successfully to ${conn.connection.host}`);
+    console.log(`[Database] Connected successfully`);
     return conn.connection;
   } catch (error) {
     isConnected = false;
@@ -57,4 +68,3 @@ module.exports = {
   disconnectDatabase,
   isDatabaseConnected
 };
-

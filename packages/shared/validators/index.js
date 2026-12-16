@@ -9,6 +9,35 @@ try {
 const { PaymentMode, TargetAudience } = contracts;
 
 /**
+ * Parses a legacy single-string address ("building, district - pinCode") into parts.
+ * @param {string} rawAddress
+ * @returns {{ building: string, district: string, pinCode: string }}
+ */
+function parseAddressParts(rawAddress = '') {
+  const str = String(rawAddress || '').trim();
+  if (!str) return { building: '', district: '', pinCode: '' };
+
+  let pinCode = '';
+  let remainder = str;
+  const pinMatch = str.match(/(?:-|,|\s)\s*(\d{6})\s*$/);
+  if (pinMatch) {
+    pinCode = pinMatch[1];
+    remainder = str.slice(0, pinMatch.index).trim().replace(/[,\-]+$/, '').trim();
+  }
+
+  const lastCommaIdx = remainder.lastIndexOf(',');
+  if (lastCommaIdx !== -1) {
+    return {
+      building: remainder.slice(0, lastCommaIdx).trim(),
+      district: remainder.slice(lastCommaIdx + 1).trim(),
+      pinCode
+    };
+  }
+
+  return { building: remainder, district: '', pinCode };
+}
+
+/**
  * Formats structured address fields into a single readable address string.
  * @param {{ building?: string, district?: string, pinCode?: string }} data
  * @returns {string}
@@ -128,6 +157,7 @@ function validateNotification(data) {
 }
 
 module.exports = {
+  parseAddressParts,
   formatAddress,
   validateAddressFields,
   validateRegistration,

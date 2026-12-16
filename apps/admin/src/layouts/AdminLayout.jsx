@@ -86,8 +86,8 @@ export default function AdminLayout() {
         };
       default:
         return {
-          title: current?.name || 'Mandir Admin',
-          subtitle: 'Trust Management Portal'
+          title: current?.name || 'Sree Bathira Kaali Amman Kovil',
+          subtitle: 'Trustee Operations Portal'
         };
     }
   };
@@ -104,8 +104,8 @@ export default function AdminLayout() {
             <span className="material-symbols-outlined text-2xl">temple_hindu</span>
           </div>
           <div>
-            <h2 className="font-headline text-headline-sm text-white leading-tight">Mandir Admin</h2>
-            <span className="text-xs text-white/70 font-label">Trust Management Portal</span>
+            <h2 className="font-headline text-headline-sm text-white leading-tight">Kovil Admin</h2>
+            <span className="text-xs text-white/70 font-label">Sree Bathira Kaali Amman Kovil</span>
           </div>
         </div>
 
@@ -163,7 +163,7 @@ export default function AdminLayout() {
                 {admin?.name || 'Chief Trustee (You)'}
               </span>
               <span className="text-[10px] text-white/60 block truncate">
-                {admin?.email || 'admin@templetrust.org'}
+                {admin?.email || 'admin@bathirakaali.org'}
               </span>
             </div>
             <button
@@ -186,7 +186,7 @@ export default function AdminLayout() {
             <div className="p-3 flex items-center justify-between border-b border-white/10">
               <div className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-accent text-2xl">temple_hindu</span>
-                <span className="font-headline font-bold">Mandir Admin</span>
+                <span className="font-headline font-bold">Kovil Admin</span>
               </div>
               <button onClick={() => setMobileMenuOpen(false)} className="text-white/80 p-1">
                 <span className="material-symbols-outlined">close</span>

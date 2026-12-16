@@ -5,7 +5,9 @@
   "main": "index.js",
   "private": true,
   "dependencies": {
-    "@temple/contracts": "*"
+    "@temple/contracts": "*",
+    "cloudinary": "^2.5.1",
+    "nodemailer": "^10.6.6"
   }
 }
 

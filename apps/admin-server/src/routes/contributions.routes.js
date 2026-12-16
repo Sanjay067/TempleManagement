@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { successResponse, errorResponse, ErrorCode, PaymentStatus } = require('@temple/contracts');
+const { successResponse, errorResponse, ErrorCode, PaymentStatus, EventStatus } = require('@temple/contracts');
 const { Contribution, Member, Event, FraudRecord, isDatabaseConnected } = require('@temple/database');
 const { FraudService, validateOfflineContribution } = require('@temple/shared');
 const { adminAuthMiddleware } = require('../middlewares/auth.middleware');
@@ -37,6 +37,7 @@ router.get('/', adminAuthMiddleware, async (req, res) => {
           event: event
             ? { _id: event._id, title: event.title, status: event.status }
             : { title: 'Archived Event' },
+          isEventCancelled: event?.status === EventStatus.CANCELLED,
           amount: c.amount,
           paymentMode: c.paymentMode,
           paymentProofUrl: c.paymentProofUrl,
@@ -66,6 +67,7 @@ router.get('/', adminAuthMiddleware, async (req, res) => {
       member: c.memberId || { name: 'Former Member', mobileNumber: 'N/A' },
       eventId: c.eventId?._id,
       event: c.eventId || { title: 'Archived Event' },
+      isEventCancelled: c.eventId?.status === EventStatus.CANCELLED,
       amount: c.amount,
       paymentMode: c.paymentMode,
       paymentProofUrl: c.paymentProofUrl,
@@ -369,4 +371,3 @@ router.get('/reports', adminAuthMiddleware, async (req, res) => {
 });
 
 module.exports = router;
-

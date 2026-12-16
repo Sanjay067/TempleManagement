@@ -15,19 +15,21 @@ router.get('/stats', adminAuthMiddleware, async (req, res) => {
     let upcomingEvents = [];
 
     if (isDatabaseConnected()) {
-      totalMembers = await Member.countDocuments({ isActive: true });
-      const paidAgg = await Contribution.aggregate([
-        { $match: { status: PaymentStatus.PAID } },
-        { $group: { _id: null, total: { $sum: '$amount' } } }
+      let paidAgg = [];
+      [totalMembers, paidAgg, pendingCount, upcomingCount, upcomingEvents] = await Promise.all([
+        Member.countDocuments({ isActive: true }),
+        Contribution.aggregate([
+          { $match: { status: PaymentStatus.PAID } },
+          { $group: { _id: null, total: { $sum: '$amount' } } }
+        ]),
+        Contribution.countDocuments({ status: PaymentStatus.PENDING }),
+        Event.countDocuments({ status: EventStatus.UPCOMING }),
+        Event.find({ status: EventStatus.UPCOMING })
+          .sort({ eventDateTime: 1 })
+          .limit(3)
       ]);
       totalCollected = paidAgg.length > 0 ? paidAgg[0].total : 0;
-      pendingCount = await Contribution.countDocuments({ status: PaymentStatus.PENDING });
-      upcomingCount = await Event.countDocuments({ status: EventStatus.UPCOMING });
-      upcomingEvents = await Event.find({ status: EventStatus.UPCOMING })
-        .sort({ eventDateTime: 1 })
-        .limit(3);
     } else {
-      // Immediate fallback stats when running without live MongoDB
       totalMembers = fallbackStore.members.filter(m => m.isActive).length;
       totalCollected = fallbackStore.contributions
         .filter(c => c.status === PaymentStatus.PAID)
@@ -53,4 +55,3 @@ router.get('/stats', adminAuthMiddleware, async (req, res) => {
 });
 
 module.exports = router;
-

@@ -8,11 +8,31 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const storedAdmin = api.getAdminUser();
-    if (storedAdmin) {
+    let mounted = true;
+    async function restoreSession() {
+      const storedAdmin = api.getAdminUser();
+      if (!storedAdmin) {
+        if (mounted) setLoading(false);
+        return;
+      }
+
       setAdmin(storedAdmin);
+      try {
+        const res = await api.verifySession();
+        if (mounted && res?.data) {
+          setAdmin(res.data);
+        }
+      } catch {
+        if (mounted) setAdmin(null);
+      } finally {
+        if (mounted) setLoading(false);
+      }
     }
-    setLoading(false);
+
+    restoreSession();
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   const login = async (email, password) => {
@@ -38,4 +58,3 @@ export function useAuth() {
   if (!ctx) throw new Error('useAuth must be used within an AuthProvider');
   return ctx;
 }
-

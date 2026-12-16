@@ -1,34 +1,5 @@
 const { PaymentStatus, PaymentMode, EventStatus, TargetAudience } = require('@temple/contracts');
-const { formatAddress } = require('@temple/shared');
-
-/**
- * Parses a legacy single-string address ("building, district - pinCode") into parts.
- * @param {string} rawAddress
- * @returns {{ building: string, district: string, pinCode: string }}
- */
-function parseAddressParts(rawAddress = '') {
-  const str = String(rawAddress || '').trim();
-  if (!str) return { building: '', district: '', pinCode: '' };
-
-  let pinCode = '';
-  let remainder = str;
-  const pinMatch = str.match(/(?:-|,|\s)\s*(\d{6})\s*$/);
-  if (pinMatch) {
-    pinCode = pinMatch[1];
-    remainder = str.slice(0, pinMatch.index).trim().replace(/[,\-]+$/, '').trim();
-  }
-
-  const lastCommaIdx = remainder.lastIndexOf(',');
-  if (lastCommaIdx !== -1) {
-    return {
-      building: remainder.slice(0, lastCommaIdx).trim(),
-      district: remainder.slice(lastCommaIdx + 1).trim(),
-      pinCode
-    };
-  }
-
-  return { building: remainder, district: '', pinCode };
-}
+const { formatAddress, parseAddressParts } = require('@temple/shared');
 
 function normalizeMemberAddress(member) {
   const fallback = parseAddressParts(member.address);
