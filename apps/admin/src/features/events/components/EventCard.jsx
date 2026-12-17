@@ -11,9 +11,8 @@ export default function EventCard({ event, onEdit, onCancel }) {
 
   return (
     <div
-      className={`bg-surface-card rounded-2xl border overflow-hidden shadow-sm flex flex-col ${
-        isCancelled ? 'border-error/40 bg-error/5' : 'border-border'
-      }`}
+      className={`bg-surface-card rounded-2xl border overflow-hidden shadow-sm flex flex-col ${isCancelled ? 'border-error/40 bg-error/5' : 'border-border'
+        }`}
     >
       {/* Image Banner */}
       <div className="relative h-44 bg-surface-muted overflow-hidden">
@@ -72,11 +71,10 @@ export default function EventCard({ event, onEdit, onCancel }) {
           <div className="flex items-center justify-between">
             <span className="font-label">Kanikai Offering:</span>
             <span
-              className={`font-semibold px-2 py-0.5 rounded text-[11px] ${
-                event.isContributionRequired
+              className={`font-semibold px-2 py-0.5 rounded text-[11px] ${event.isContributionRequired
                   ? 'bg-success/10 text-success'
                   : 'bg-surface-muted text-on-surface-muted'
-              }`}
+                }`}
             >
               {event.isContributionRequired ? 'Required (Online UPI)' : 'Free / Not Required'}
             </span>
@@ -88,7 +86,7 @@ export default function EventCard({ event, onEdit, onCancel }) {
               <div>
                 <strong>Cancelled:</strong> {formatDateTimeIN(event.cancelledAt)}
                 <p className="text-[10px] text-error mt-0.5">
-                  SRS 3.3: Offering records preserved. No refunds.
+                  Offering records preserved
                 </p>
               </div>
             </div>

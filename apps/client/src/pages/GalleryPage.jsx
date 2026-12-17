@@ -112,8 +112,8 @@ export default function GalleryPage() {
         </p>
       </div>
 
-      {/* Vertical Scrolling Stream of Event Gallery Cards */}
-      <div className="space-y-5">
+      {/* Responsive Event Gallery Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {albums.map((album) => (
           <article
             key={album.id}

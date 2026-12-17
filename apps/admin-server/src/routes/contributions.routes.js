@@ -212,9 +212,11 @@ router.post('/:id/flag-fraud', adminAuthMiddleware, async (req, res) => {
 
     // Use domain calculation service from @temple/shared
     const { fakePaymentCount, hasRedBorder } = FraudService.applyFraudStrike(member);
+    await Member.findByIdAndUpdate(member._id, {
+      $set: { fakePaymentCount, hasRedBorder }
+    });
     member.fakePaymentCount = fakePaymentCount;
     member.hasRedBorder = hasRedBorder;
-    await member.save();
 
     // Log permanent audit record
     const fraudRecord = new FraudRecord({

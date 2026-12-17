@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 
 export default function KaryakramsScheduler({
   karyakrams = [],
@@ -6,13 +6,34 @@ export default function KaryakramsScheduler({
   onAddItem,
   onRemoveItem
 }) {
+  const slotRefs = useRef([]);
+  const prevLengthRef = useRef(karyakrams.length);
+  const shouldScrollToNewSlotRef = useRef(false);
+
+  useEffect(() => {
+    if (shouldScrollToNewSlotRef.current && karyakrams.length > prevLengthRef.current) {
+      const newSlotEl = slotRefs.current[karyakrams.length - 1];
+      if (newSlotEl) {
+        newSlotEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        newSlotEl.querySelector('input')?.focus({ preventScroll: true });
+      }
+      shouldScrollToNewSlotRef.current = false;
+    }
+    prevLengthRef.current = karyakrams.length;
+  }, [karyakrams.length]);
+
+  const handleAddSlot = () => {
+    shouldScrollToNewSlotRef.current = true;
+    onAddItem?.();
+  };
+
   return (
-    <div className="bg-surface-card rounded-2xl p-6 border border-border shadow-sm space-y-4">
-      <div className="flex items-center justify-between">
+    <div className="bg-surface-card rounded-2xl p-4 sm:p-6 border border-border shadow-sm space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h3 className="font-headline text-sm font-bold text-secondary uppercase tracking-wider flex items-center gap-2">
-            <span className="material-symbols-outlined text-accent text-lg">auto_awesome</span>
-            <span>Daily Karyakrams Schedule (SRS Section 5.3)</span>
+            <span className="material-symbols-outlined text-accent text-lg shrink-0">auto_awesome</span>
+            <span>Daily Karyakrams Schedule </span>
           </h3>
           <p className="text-on-surface-muted text-xs mt-0.5">
             The exact chronological rituals celebrated daily in the sanctum sanctorum.
@@ -21,8 +42,8 @@ export default function KaryakramsScheduler({
 
         <button
           type="button"
-          onClick={onAddItem}
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-border bg-surface-muted hover:bg-border text-secondary font-label text-xs font-semibold transition"
+          onClick={handleAddSlot}
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-border bg-surface-muted hover:bg-border text-secondary font-label text-xs font-semibold transition self-start sm:self-auto shrink-0"
         >
           <span className="material-symbols-outlined text-xs">add</span>
           <span>Add Pooja Slot</span>
@@ -33,6 +54,9 @@ export default function KaryakramsScheduler({
         {karyakrams.map((item, index) => (
           <div
             key={index}
+            ref={(el) => {
+              slotRefs.current[index] = el;
+            }}
             className="p-4 rounded-xl border border-border bg-surface flex flex-col md:flex-row md:items-center gap-3"
           >
             <div className="w-full md:w-36 shrink-0">

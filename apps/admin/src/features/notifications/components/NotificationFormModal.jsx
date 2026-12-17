@@ -63,7 +63,7 @@ export default function NotificationFormModal({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
+          <div className="order-1">
             <label className="block font-bold text-secondary mb-1">
               Target Audience (SRS 8.2) *
             </label>
@@ -79,7 +79,32 @@ export default function NotificationFormModal({
             </select>
           </div>
 
-          <div>
+          {formData.targetAudience === TargetAudience.INDIVIDUAL && (
+            <div className="order-2 sm:order-3 sm:col-span-2 p-3 bg-surface-muted rounded-xl border border-border">
+              <label className="block font-bold text-secondary mb-1">
+                Select Individual Devotees:
+              </label>
+              <div className="max-h-36 overflow-y-auto space-y-1">
+                {members
+                  .filter((m) => m.isActive)
+                  .map((m) => (
+                    <label key={m._id} className="flex items-center gap-2 text-secondary cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={formData.targetMemberIds.includes(m._id)}
+                        onChange={(e) => handleToggleMember(m._id, e.target.checked)}
+                        className="rounded text-primary"
+                      />
+                      <span>
+                        {m.name} ({m.mobileNumber})
+                      </span>
+                    </label>
+                  ))}
+              </div>
+            </div>
+          )}
+
+          <div className="order-3 sm:order-2">
             <label className="block font-bold text-secondary mb-1">Expiry Date &amp; Time *</label>
             <input
               type="datetime-local"
@@ -91,36 +116,11 @@ export default function NotificationFormModal({
           </div>
         </div>
 
-        {formData.targetAudience === TargetAudience.INDIVIDUAL && (
-          <div className="p-3 bg-surface-muted rounded-xl border border-border">
-            <label className="block font-bold text-secondary mb-1">
-              Select Individual Devotees:
-            </label>
-            <div className="max-h-36 overflow-y-auto space-y-1">
-              {members
-                .filter((m) => m.isActive)
-                .map((m) => (
-                  <label key={m._id} className="flex items-center gap-2 text-secondary cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={formData.targetMemberIds.includes(m._id)}
-                      onChange={(e) => handleToggleMember(m._id, e.target.checked)}
-                      className="rounded text-primary"
-                    />
-                    <span>
-                      {m.name} ({m.mobileNumber})
-                    </span>
-                  </label>
-                ))}
-            </div>
-          </div>
-        )}
-
         {!isEdit && (
           <div className="p-2.5 rounded-xl bg-surface-muted text-on-surface-muted text-[11px] flex items-center gap-2">
             <span className="material-symbols-outlined text-base text-primary">mail</span>
             <span>
-              <strong>SRS 8.4:</strong> Delivered via website feed &amp; dispatched as email. Auto-marked read on viewing.
+              Delivered via website feed &amp; dispatched as email. Auto-marked read on viewing.
             </span>
           </div>
         )}

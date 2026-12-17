@@ -65,7 +65,7 @@ export default function EventDetailPage() {
       </Link>
 
       {/* Main card */}
-      <article className="bg-surface-card rounded-2xl border border-border overflow-hidden shadow-sm space-y-4">
+      <article className="bg-surface-card rounded-2xl border border-border overflow-hidden shadow-sm space-y-4 max-w-3xl mx-auto">
         {/* Cover image */}
         <div className="relative h-56 w-full overflow-hidden">
           <img
@@ -117,7 +117,7 @@ export default function EventDetailPage() {
           )}
 
           {/* Timing details */}
-          <div className="grid grid-cols-2 gap-2 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
             <div className="bg-surface-muted p-2.5 rounded-xl border border-border">
               <span className="text-[10px] text-on-surface-muted block uppercase tracking-wider font-label">
                 Date &amp; Time

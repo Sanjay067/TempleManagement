@@ -146,7 +146,7 @@ export default function EventsPage() {
         }
       />
 
-      <div className="flex gap-1.5 p-1 bg-surface-muted rounded-xl w-fit text-xs font-semibold">
+      <div className="flex flex-wrap gap-1.5 p-1 bg-surface-muted rounded-xl w-fit max-w-full text-xs font-semibold">
         {['ALL', EventStatus.UPCOMING, EventStatus.PAST, EventStatus.CANCELLED].map((status) => (
           <button
             key={status}

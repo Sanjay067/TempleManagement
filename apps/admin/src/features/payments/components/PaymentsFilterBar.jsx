@@ -49,8 +49,8 @@ export default function PaymentsFilterBar({
       </div>
 
       {/* Filters */}
-      <div className="flex items-center gap-3">
-        <div className="relative">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full md:w-auto">
+        <div className="relative w-full sm:w-52">
           <span className="material-symbols-outlined text-sm absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-muted">
             search
           </span>
@@ -59,14 +59,14 @@ export default function PaymentsFilterBar({
             placeholder="Search member or event..."
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="pl-8 pr-3 py-1.5 bg-surface-card border border-border rounded-xl text-xs focus:ring-2 focus:ring-primary focus:outline-none w-52 font-body"
+            className="pl-8 pr-3 py-1.5 bg-surface-card border border-border rounded-xl text-xs focus:ring-2 focus:ring-primary focus:outline-none w-full font-body"
           />
         </div>
 
         <select
           value={selectedEventId}
           onChange={(e) => onEventChange(e.target.value)}
-          className="px-3 py-1.5 bg-surface-card border border-border rounded-xl text-xs focus:ring-2 focus:ring-primary focus:outline-none font-body text-secondary font-semibold"
+          className="px-3 py-1.5 bg-surface-card border border-border rounded-xl text-xs focus:ring-2 focus:ring-primary focus:outline-none font-body text-secondary font-semibold w-full sm:w-auto"
         >
           <option value="ALL">All Events</option>
           {events.map((evt) => (

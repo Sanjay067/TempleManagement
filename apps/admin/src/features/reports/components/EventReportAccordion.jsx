@@ -83,7 +83,7 @@ export default function EventReportAccordion({
       {/* Expanded Table */}
       {isExpanded && (
         <div className="border-t border-border bg-surface-muted/30 p-5">
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-3">
             <h4 className="text-xs font-bold font-headline text-secondary uppercase tracking-wider">
               Individual Offerings ({report.records.length})
             </h4>

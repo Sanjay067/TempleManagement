@@ -5,11 +5,18 @@
  * and profile avatar or sign-in link based on auth status.
  */
 import React from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, NavLink, useNavigate } from "react-router";
 import { cn } from "@/utils/cn";
 import MaterialIcon from "@/components/ui/MaterialIcon";
 import { templeLogo, defaultAvatar } from "@/assets";
 import { useAuthStore } from "@/store/authStore";
+
+const desktopNavItems = [
+  { to: "/darshan", label: "Darshan", icon: "temple_hindu" },
+  { to: "/events", label: "Events", icon: "event" },
+  { to: "/gallery", label: "Gallery", icon: "photo_library" },
+  { to: "/profile", label: "My Profile", icon: "person" },
+];
 
 export default function Header({
   templeName = "Sree Bathira Kaali Amman Kovil",
@@ -30,7 +37,7 @@ export default function Header({
 
   return (
     <header className="sticky top-0 z-40 bg-secondary shadow-md border-b border-accent/20">
-      <div className="max-w-md mx-auto flex items-center justify-between px-4 py-3">
+      <div className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto flex items-center justify-between gap-3 px-4 sm:px-6 py-3">
         {/* Left: Temple icon + name + status */}
         <Link to="/" className="flex items-center gap-3 min-w-0">
           {/* Temple logo / emblem in gold circle */}
@@ -69,6 +76,27 @@ export default function Header({
             </div>
           </div>
         </Link>
+
+        {/* Center: Desktop/Tablet Navigation */}
+        <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
+          {desktopNavItems.map(({ to, label, icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                cn(
+                  "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-label font-semibold transition-colors whitespace-nowrap",
+                  isActive
+                    ? "bg-white/15 text-accent"
+                    : "text-white/80 hover:text-white hover:bg-white/10"
+                )
+              }
+            >
+              <MaterialIcon name={icon} className="text-base" />
+              <span>{label}</span>
+            </NavLink>
+          ))}
+        </nav>
 
         {/* Right: Notification bell + Profile avatar or Sign In */}
         <div className="flex items-center gap-2 shrink-0">

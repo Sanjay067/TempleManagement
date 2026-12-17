@@ -155,13 +155,14 @@ router.patch('/:id/red-border', adminAuthMiddleware, async (req, res) => {
       return res.json(successResponse(member, `Red border status updated to ${member.hasRedBorder}`));
     }
 
-    const member = await Member.findById(req.params.id);
+    const member = await Member.findByIdAndUpdate(
+      req.params.id,
+      { $set: { hasRedBorder: Boolean(hasRedBorder) } },
+      { new: true }
+    );
     if (!member) {
       return res.status(404).json(errorResponse(ErrorCode.NOT_FOUND, 'Member not found'));
     }
-
-    member.hasRedBorder = Boolean(hasRedBorder);
-    await member.save();
 
     return res.json(successResponse(member, `Red border status updated to ${member.hasRedBorder}`));
   } catch (error) {

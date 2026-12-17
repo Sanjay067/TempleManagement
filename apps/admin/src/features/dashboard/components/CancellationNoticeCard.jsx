@@ -17,7 +17,7 @@ export default function CancellationNoticeCard({ cancelledEvents = [] }) {
           <span className="font-semibold text-secondary">
             {latestCancelled.title} ({formatDateIN(latestCancelled.eventDateTime, { day: 'numeric', month: 'short' })})
           </span>{' '}
-          is marked Cancelled. Member contributions remain permanently preserved per SRS 3.3.
+
         </p>
       ) : (
         <p className="text-xs text-on-surface-muted leading-relaxed mb-3">

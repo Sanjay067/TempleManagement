@@ -112,7 +112,7 @@ class MemberService {
 
     if (updates.profilePhotoUrl !== undefined) member.profilePhotoUrl = updates.profilePhotoUrl;
 
-    await member.save();
+    await member.save({ validateModifiedOnly: true });
 
     const addr = formatMemberAddressFields(member);
     return {
@@ -140,7 +140,7 @@ class MemberService {
     }
 
     member.isActive = false;
-    await member.save();
+    await member.save({ validateModifiedOnly: true });
 
     return {
       message: 'Account deleted successfully. Historical contributions remain preserved for audit compliance.'

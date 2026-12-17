@@ -44,7 +44,7 @@ export default function NotificationsPage() {
   if (!isAuthenticated || !token) {
     return (
       <PageWrapper>
-        <div className="bg-surface-card rounded-2xl border border-border p-6 shadow-sm text-center space-y-4">
+        <div className="bg-surface-card rounded-2xl border border-border p-6 shadow-sm text-center space-y-4 max-w-md mx-auto">
           <div className="w-14 h-14 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto border border-primary/20">
             <MaterialIcon name="notifications_active" className="text-3xl" />
           </div>

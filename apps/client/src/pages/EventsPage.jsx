@@ -58,7 +58,7 @@ export default function EventsPage() {
       </div>
 
       {/* Tabs */}
-      <div className="bg-surface-muted p-1 rounded-xl flex items-center gap-1 border border-border">
+      <div className="bg-surface-muted p-1 rounded-xl flex items-center gap-1 border border-border max-w-md">
         <button
           type="button"
           onClick={() => setTab("upcoming")}
@@ -84,7 +84,7 @@ export default function EventsPage() {
       </div>
 
       {/* Event Cards List */}
-      <div className="space-y-4">
+      <div>
         {isLoading ? (
           <div className="py-12 text-center text-on-surface-muted space-y-2">
             <MaterialIcon name="progress_activity" className="animate-spin text-2xl text-primary mx-auto" />
@@ -97,9 +97,11 @@ export default function EventsPage() {
             <p className="text-[11px]">Check back later for festival schedule updates.</p>
           </div>
         ) : (
-          events.map((event) => (
-            <EventCard key={event.id || event._id} event={event} />
-          ))
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            {events.map((event) => (
+              <EventCard key={event.id || event._id} event={event} />
+            ))}
+          </div>
         )}
       </div>
     </PageWrapper>

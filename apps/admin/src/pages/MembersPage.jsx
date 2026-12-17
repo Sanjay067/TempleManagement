@@ -1,7 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
 import { EmptyState, LoadingState, PageHeader } from '../components/ui';
-import { MembersTable, FraudHistoryModal, EditAddressModal } from '../features/members/components';
+import {
+  MembersTable,
+  FraudHistoryModal,
+  EditAddressModal,
+  ConfirmRedBorderModal
+} from '../features/members/components';
 
 export default function MembersPage() {
   const [members, setMembers] = useState([]);
@@ -16,6 +21,11 @@ export default function MembersPage() {
   const [addressForm, setAddressForm] = useState({ building: '', district: '', pinCode: '' });
   const [addressError, setAddressError] = useState('');
   const [savingAddress, setSavingAddress] = useState(false);
+
+  const [confirmRedBorderMember, setConfirmRedBorderMember] = useState(null);
+  const [redBorderError, setRedBorderError] = useState('');
+  const [updatingRedBorder, setUpdatingRedBorder] = useState(false);
+  const [pageError, setPageError] = useState('');
 
   useEffect(() => {
     loadMembers();
@@ -35,31 +45,38 @@ export default function MembersPage() {
 
   const handleOpenFraudHistory = async (member) => {
     try {
+      setPageError('');
       setSelectedMember(member);
       const res = await api.getMemberFraudHistory(member._id);
       setFraudHistory(res.data.history || []);
       setFraudModalOpen(true);
     } catch (err) {
-      alert(err.message);
+      setPageError(err.message);
     }
   };
 
-  const handleToggleRedBorder = async (member) => {
-    const newStatus = !member.hasRedBorder;
-    const confirmMessage = newStatus
-      ? `Apply Red Border flag to ${member.name}? It will be visible across the entire platform.`
-      : `Manually clear the Red Border status for ${member.name}? (Historical fraud logs will remain permanently saved per SRS 7).`;
+  const handleToggleRedBorder = (member) => {
+    setRedBorderError('');
+    setConfirmRedBorderMember(member);
+  };
 
-    if (window.confirm(confirmMessage)) {
-      try {
-        await api.updateRedBorder(member._id, newStatus);
-        loadMembers();
-        if (selectedMember && selectedMember._id === member._id) {
-          setSelectedMember({ ...selectedMember, hasRedBorder: newStatus });
-        }
-      } catch (err) {
-        alert(err.message);
+  const handleConfirmRedBorder = async () => {
+    if (!confirmRedBorderMember) return;
+    const newStatus = !confirmRedBorderMember.hasRedBorder;
+
+    try {
+      setUpdatingRedBorder(true);
+      setRedBorderError('');
+      await api.updateRedBorder(confirmRedBorderMember._id, newStatus);
+      if (selectedMember && selectedMember._id === confirmRedBorderMember._id) {
+        setSelectedMember({ ...selectedMember, hasRedBorder: newStatus });
       }
+      setConfirmRedBorderMember(null);
+      loadMembers();
+    } catch (err) {
+      setRedBorderError(err.message);
+    } finally {
+      setUpdatingRedBorder(false);
     }
   };
 
@@ -129,6 +146,20 @@ export default function MembersPage() {
         </p>
       </div>
 
+      {pageError && (
+        <div className="p-3 rounded-xl bg-error/10 border border-error/20 text-error text-xs flex items-center justify-between gap-2">
+          <span>{pageError}</span>
+          <button
+            type="button"
+            onClick={() => setPageError('')}
+            className="text-error hover:opacity-80 font-bold"
+            aria-label="Dismiss error"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       <div className="bg-surface-card rounded-2xl border border-border shadow-sm overflow-hidden">
         {loading ? (
           <LoadingState message="Loading member records..." />
@@ -165,6 +196,15 @@ export default function MembersPage() {
         onSubmit={handleSaveAddress}
         error={addressError}
         isSaving={savingAddress}
+      />
+
+      <ConfirmRedBorderModal
+        isOpen={Boolean(confirmRedBorderMember)}
+        member={confirmRedBorderMember}
+        onClose={() => setConfirmRedBorderMember(null)}
+        onConfirm={handleConfirmRedBorder}
+        error={redBorderError}
+        isSubmitting={updatingRedBorder}
       />
     </div>
   );

@@ -1,5 +1,5 @@
-import React from 'react';
-import { Modal } from '../../../components/ui';
+import React, { useMemo } from 'react';
+import { Modal, SearchableSelect } from '../../../components/ui';
 import { PaymentMode, PaymentStatus } from '../../../contracts';
 
 export default function OfflineOfferingModal({
@@ -12,6 +12,19 @@ export default function OfflineOfferingModal({
   onSubmit,
   error
 }) {
+  const devoteeOptions = useMemo(
+    () =>
+      members
+        .filter((m) => m.isActive)
+        .map((m) => ({
+          value: m._id,
+          label: m.name,
+          sublabel: m.mobileNumber,
+          searchText: m.email || ''
+        })),
+    [members]
+  );
+
   return (
     <Modal
       isOpen={isOpen}
@@ -29,21 +42,15 @@ export default function OfflineOfferingModal({
       <form onSubmit={onSubmit} className="space-y-3.5 text-xs">
         <div>
           <label className="block font-bold text-secondary mb-1">Select Devotee *</label>
-          <select
+          <SearchableSelect
             required
+            options={devoteeOptions}
             value={formData.memberId}
-            onChange={(e) => onChange({ ...formData, memberId: e.target.value })}
-            className="w-full p-2.5 border border-border rounded-xl focus:ring-2 focus:ring-primary focus:outline-none bg-surface font-body"
-          >
-            <option value="">-- Choose registered devotee --</option>
-            {members
-              .filter((m) => m.isActive)
-              .map((m) => (
-                <option key={m._id} value={m._id}>
-                  {m.name} ({m.mobileNumber})
-                </option>
-              ))}
-          </select>
+            onChange={(memberId) => onChange({ ...formData, memberId })}
+            placeholder="-- Choose registered devotee --"
+            searchPlaceholder="Search by name, mobile, or email..."
+            emptyMessage="No matching active devotees found"
+          />
         </div>
 
         <div>
@@ -76,7 +83,7 @@ export default function OfflineOfferingModal({
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block font-bold text-secondary mb-1">Payment Mode *</label>
             <select
@@ -103,9 +110,7 @@ export default function OfflineOfferingModal({
           </div>
         </div>
 
-        <div className="p-2.5 rounded-xl bg-surface-muted text-on-surface-muted text-[11px]">
-          <strong>SRS 6.4 Invariant:</strong> Records your admin ID and the timestamp into the permanent audit ledger.
-        </div>
+
 
         <div className="flex items-center justify-end gap-2 pt-2">
           <button

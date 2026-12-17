@@ -45,7 +45,7 @@ export default function AmountSelector({
       </div>
 
       {/* Quick Amount Chips */}
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {quickAmounts.map((val) => {
           const isSelected = currentNum === val;
 

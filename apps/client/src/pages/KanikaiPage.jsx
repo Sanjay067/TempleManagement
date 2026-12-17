@@ -136,7 +136,7 @@ export default function KanikaiPage() {
         backPath="/"
       />
 
-      <main className="px-4 py-4 space-y-5 max-w-md mx-auto">
+      <main className="px-4 py-4 space-y-5 max-w-md md:max-w-lg mx-auto">
         {/* Step Indicator */}
         <KanikaiStepIndicator currentStep={currentStep} />
 

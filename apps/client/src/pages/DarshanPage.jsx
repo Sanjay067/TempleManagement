@@ -52,14 +52,21 @@ export default function DarshanPage() {
       {/* 2. Persistent Cancelled Event Notice (if present) */}
       <CancelledEventNotice notice={cancelledNotice} />
 
-      {/* 3. Hero — Nearest Upcoming Event */}
-      <UpcomingEventHero event={upcomingEvent} />
+      {/* 3-5. Responsive Darshan Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="lg:col-span-7 space-y-5">
+          {/* 3. Hero — Nearest Upcoming Event */}
+          <UpcomingEventHero event={upcomingEvent} />
 
-      {/* 4. Section 2 — Important Temple Announcements */}
-      <TempleBroadcasts broadcasts={broadcasts} />
+          {/* 4. Section 2 — Important Temple Announcements */}
+          <TempleBroadcasts broadcasts={broadcasts} />
+        </div>
 
-      {/* 5. Section 3 — Daily Karyakrams (Pooja Timetable) */}
-      <DailyKaryakrams karyakrams={karyakrams} />
+        {/* 5. Section 3 — Daily Karyakrams (Pooja Timetable) */}
+        <div className="lg:col-span-5">
+          <DailyKaryakrams karyakrams={karyakrams} />
+        </div>
+      </div>
     </PageWrapper>
   );
 }

@@ -96,7 +96,7 @@ export default function ProfilePage() {
   if (!isAuthenticated || !token || !member) {
     return (
       <PageWrapper>
-        <div className="bg-surface-card rounded-2xl border border-border p-6 shadow-sm text-center space-y-4">
+        <div className="bg-surface-card rounded-2xl border border-border p-6 shadow-sm text-center space-y-4 max-w-md mx-auto">
           <div className="w-16 h-16 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto border border-primary/20">
             <MaterialIcon name="account_circle" className="text-4xl" />
           </div>
@@ -153,26 +153,32 @@ export default function ProfilePage() {
   // ── Authenticated Member View ──────────────────────────────
   return (
     <PageWrapper>
-      {/* Member Profile Details & Red Border Indicator */}
-      <ProfileHeaderCard
-        member={member}
-        onEditProfileClick={() => {
-          setProfileError("");
-          setIsEditModalOpen(true);
-        }}
-        onDeleteAccountClick={() => setIsDeleteModalOpen(true)}
-        onLogoutClick={logout}
-      />
-
-      {/* Contribution History & Cancelled Event Badges */}
-      {isLoadingHistory ? (
-        <div className="py-8 text-center text-on-surface-muted space-y-2">
-          <MaterialIcon name="progress_activity" className="animate-spin text-2xl text-primary mx-auto" />
-          <p className="text-xs">Loading contribution history...</p>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Member Profile Details & Red Border Indicator */}
+        <div className="lg:col-span-5">
+          <ProfileHeaderCard
+            member={member}
+            onEditProfileClick={() => {
+              setProfileError("");
+              setIsEditModalOpen(true);
+            }}
+            onDeleteAccountClick={() => setIsDeleteModalOpen(true)}
+            onLogoutClick={logout}
+          />
         </div>
-      ) : (
-        <ContributionHistoryList contributions={contributions} />
-      )}
+
+        {/* Contribution History & Cancelled Event Badges */}
+        <div className="lg:col-span-7">
+          {isLoadingHistory ? (
+            <div className="py-8 text-center text-on-surface-muted space-y-2">
+              <MaterialIcon name="progress_activity" className="animate-spin text-2xl text-primary mx-auto" />
+              <p className="text-xs">Loading contribution history...</p>
+            </div>
+          ) : (
+            <ContributionHistoryList contributions={contributions} />
+          )}
+        </div>
+      </div>
 
       {/* Edit Profile & Avatar Upload Modal */}
       <EditProfileModal

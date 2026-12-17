@@ -13,8 +13,8 @@ import { cn } from "@/utils/cn";
 
 export default function PageWrapper({ children, className }) {
   return (
-    <main className={cn("px-4 py-4 space-y-5 max-w-md mx-auto", className)}>
+    <div className={cn("px-4 sm:px-6 py-4 sm:py-6 space-y-5 w-full", className)}>
       {children}
-    </main>
+    </div>
   );
 }

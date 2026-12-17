@@ -154,7 +154,7 @@ export default function EventFormModal({
 
           <textarea
             rows={2}
-            placeholder="https://res.cloudinary.com/... (one URL per line)"
+            placeholder="uplaod image or url"
             value={formData.imagesInput}
             onChange={(e) => onChange({ ...formData, imagesInput: e.target.value })}
             className="w-full px-3.5 py-2 rounded-xl border border-border bg-surface text-xs font-mono"

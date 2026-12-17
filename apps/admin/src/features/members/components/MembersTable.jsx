@@ -7,8 +7,170 @@ export default function MembersTable({
   onToggleRedBorder,
   onEditAddress
 }) {
+  const renderFraudControls = (member) => {
+    const hasRedBorder = member.hasRedBorder;
+    return (
+      <div className="flex items-center justify-end gap-2 flex-wrap">
+        <button
+          type="button"
+          onClick={() => onOpenFraudHistory(member)}
+          className="px-2.5 py-1 rounded-full border border-border hover:bg-surface-muted text-secondary font-semibold text-[11px] flex items-center gap-1 transition"
+        >
+          <span className="material-symbols-outlined text-xs">history</span>
+          <span>Audit Log ({member.fakePaymentCount || 0})</span>
+        </button>
+
+        {hasRedBorder ? (
+          <button
+            type="button"
+            onClick={() => onToggleRedBorder(member)}
+            className="px-2.5 py-1 rounded-full bg-secondary hover:bg-secondary/90 text-white font-bold text-[11px] transition shadow-xs"
+            title="Clear Red Border"
+          >
+            Clear Red Border
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onToggleRedBorder(member)}
+            className="p-1 rounded-full text-on-surface-muted hover:text-error hover:bg-error/10 transition"
+            title="Apply Red Border manually"
+          >
+            <span className="material-symbols-outlined text-base">shield</span>
+          </button>
+        )}
+      </div>
+    );
+  };
+
   return (
-    <div className="overflow-x-auto">
+    <>
+      {/* Mobile Card List (< md) */}
+      <div className="md:hidden divide-y divide-border">
+        {members.map((member) => {
+          const hasRedBorder = member.hasRedBorder;
+          const isDeleted = !member.isActive;
+
+          return (
+            <div
+              key={member._id}
+              className={`p-4 space-y-3 ${
+                hasRedBorder ? 'bg-error/5' : isDeleted ? 'opacity-60 bg-surface-muted/20' : ''
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="relative shrink-0">
+                    <span
+                      className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs ${
+                        hasRedBorder
+                          ? 'fraud-red-border bg-error/20 text-error'
+                          : 'bg-primary/20 text-primary'
+                      }`}
+                    >
+                      {getInitials(member.name)}
+                    </span>
+                    {hasRedBorder && (
+                      <span
+                        className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-fraud border-2 border-white"
+                        title="Red Border Active"
+                      />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="font-semibold text-secondary text-sm truncate">
+                        {member.name}
+                      </span>
+                      {hasRedBorder && (
+                        <span className="text-[9px] px-1.5 py-0.2 rounded bg-fraud text-white font-extrabold font-mono">
+                          RED BORDER
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[10px] text-on-surface-muted block mt-0.5 font-mono">
+                      Joined: {formatDateIN(member.createdAt, { month: 'short', year: 'numeric' })}
+                    </span>
+                  </div>
+                </div>
+
+                {isDeleted ? (
+                  <span className="text-[10px] px-2 py-0.5 rounded-full font-mono font-bold bg-surface-muted text-on-surface-muted shrink-0">
+                    Deleted
+                  </span>
+                ) : (
+                  <span className="text-[10px] px-2 py-0.5 rounded-full font-mono font-bold bg-success/10 text-success shrink-0">
+                    Active
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 text-xs bg-surface-muted/40 p-2.5 rounded-xl border border-border/60">
+                <div>
+                  <span className="text-[10px] text-on-surface-muted uppercase block">Total Kanikai</span>
+                  <span className="font-bold font-mono text-secondary">
+                    {formatCurrencyINR(member.totalContributed)}
+                  </span>
+                  <span className="text-[10px] text-on-surface-muted font-mono block">
+                    {member.contributionCount || 0} offering(s)
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] text-on-surface-muted uppercase block">Fake Strikes</span>
+                  <span
+                    className={`font-mono text-xs px-2 py-0.5 rounded-md font-bold inline-block mt-0.5 ${
+                      member.fakePaymentCount > 5
+                        ? 'bg-error text-white'
+                        : member.fakePaymentCount > 0
+                        ? 'bg-warning/20 text-warning'
+                        : 'bg-surface-muted text-on-surface-muted'
+                    }`}
+                  >
+                    {member.fakePaymentCount || 0} / 5
+                  </span>
+                </div>
+              </div>
+
+              <div className="text-xs space-y-1">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-on-surface-muted">
+                  <span className="text-secondary">{member.mobileNumber}</span>
+                  <span className="truncate">{member.email}</span>
+                </div>
+
+                <div className="flex items-start justify-between gap-2 text-on-surface-muted">
+                  <div className="min-w-0">
+                    <div className="text-secondary font-medium truncate">
+                      {member.building || member.address}
+                    </div>
+                    {(member.district || member.pinCode) && (
+                      <div className="text-[11px] font-mono truncate">
+                        {[member.district, member.pinCode ? `PIN: ${member.pinCode}` : ''].filter(Boolean).join(' · ')}
+                      </div>
+                    )}
+                  </div>
+                  {onEditAddress && (
+                    <button
+                      type="button"
+                      onClick={() => onEditAddress(member)}
+                      className="p-1 rounded-lg text-on-surface-muted hover:text-primary hover:bg-primary/10 transition shrink-0"
+                      title="Edit Address"
+                    >
+                      <span className="material-symbols-outlined text-sm">edit</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-border/60 flex justify-end">
+                {renderFraudControls(member)}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Desktop/Tablet Table (>= md) */}
+      <div className="hidden md:block overflow-x-auto">
       <table className="w-full text-left border-collapse text-body-sm">
         <thead className="bg-surface-muted/60 text-on-surface-muted font-label text-[11px] uppercase tracking-wider border-b border-border">
           <tr>
@@ -147,33 +309,7 @@ export default function MembersTable({
                 </td>
 
                 <td className="py-3.5 px-4 text-right">
-                  <div className="flex items-center justify-end gap-2">
-                    <button
-                      onClick={() => onOpenFraudHistory(member)}
-                      className="px-2.5 py-1 rounded-full border border-border hover:bg-surface-muted text-secondary font-semibold text-[11px] flex items-center gap-1 transition"
-                    >
-                      <span className="material-symbols-outlined text-xs">history</span>
-                      <span>Audit Log ({member.fakePaymentCount || 0})</span>
-                    </button>
-
-                    {hasRedBorder ? (
-                      <button
-                        onClick={() => onToggleRedBorder(member)}
-                        className="px-2.5 py-1 rounded-full bg-secondary hover:bg-secondary/90 text-white font-bold text-[11px] transition shadow-xs"
-                        title="Clear Red Border"
-                      >
-                        Clear Red Border
-                      </button>
-                    ) : (
-                      <button
-                        onClick={() => onToggleRedBorder(member)}
-                        className="p-1 rounded-full text-on-surface-muted hover:text-error hover:bg-error/10 transition"
-                        title="Apply Red Border manually"
-                      >
-                        <span className="material-symbols-outlined text-base">shield</span>
-                      </button>
-                    )}
-                  </div>
+                  {renderFraudControls(member)}
                 </td>
               </tr>
             );
@@ -181,5 +317,6 @@ export default function MembersTable({
         </tbody>
       </table>
     </div>
+    </>
   );
 }

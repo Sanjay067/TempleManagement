@@ -111,7 +111,7 @@ class AuthService {
     member.isEmailVerified = true;
     member.emailVerificationToken = null;
     member.emailVerificationExpires = null;
-    await member.save();
+    await member.save({ validateModifiedOnly: true });
 
     return {
       message: 'Email verified successfully. You can now log in to your account.'
@@ -206,7 +206,7 @@ class AuthService {
       const resetToken = generateSecureToken(32);
       member.passwordResetToken = resetToken;
       member.passwordResetExpires = new Date(Date.now() + PASSWORD_RESET_EXPIRY_MS);
-      await member.save();
+      await member.save({ validateModifiedOnly: true });
 
       await emailService.sendPasswordResetEmail(member.email, member.name, resetToken);
     }
@@ -248,7 +248,7 @@ class AuthService {
     member.passwordHash = await bcrypt.hash(newPassword, salt);
     member.passwordResetToken = null;
     member.passwordResetExpires = null;
-    await member.save();
+    await member.save({ validateModifiedOnly: true });
 
     return {
       message: 'Password reset successful. You may now log in with your new credentials.'
