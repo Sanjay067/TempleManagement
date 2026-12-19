@@ -17,6 +17,8 @@ export default function LoginPage() {
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotSubmitted, setForgotSubmitted] = useState(false);
   const [forgotMessage, setForgotMessage] = useState('');
+  const [forgotError, setForgotError] = useState('');
+  const [forgotLoading, setForgotLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -35,6 +37,8 @@ export default function LoginPage() {
   const handleForgotSubmit = async (e) => {
     e.preventDefault();
     if (!forgotEmail.trim()) return;
+    setForgotError('');
+    setForgotLoading(true);
     try {
       const res = await api.forgotPassword(forgotEmail.trim());
       setForgotMessage(
@@ -43,8 +47,10 @@ export default function LoginPage() {
       );
       setForgotSubmitted(true);
     } catch (err) {
-      setForgotMessage(err.message || 'Unable to process recovery request.');
-      setForgotSubmitted(true);
+      setForgotError(err.message || 'Unable to process recovery request.');
+      setForgotSubmitted(false);
+    } finally {
+      setForgotLoading(false);
     }
   };
 
@@ -107,6 +113,7 @@ export default function LoginPage() {
                     setForgotEmail(email);
                     setForgotSubmitted(false);
                     setForgotMessage('');
+                    setForgotError('');
                     setForgotModalOpen(true);
                   }}
                   className="text-label-sm text-primary hover:text-secondary hover:underline transition-colors font-medium"
@@ -153,6 +160,8 @@ export default function LoginPage() {
         onSubmit={handleForgotSubmit}
         submitted={forgotSubmitted}
         message={forgotMessage}
+        error={forgotError}
+        isSubmitting={forgotLoading}
       />
     </div>
   );

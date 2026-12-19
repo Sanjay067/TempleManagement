@@ -11,7 +11,9 @@ export default function ForgotPasswordModal({
   onEmailChange,
   onSubmit,
   submitted,
-  message
+  message,
+  error,
+  isSubmitting = false
 }) {
   return (
     <Modal
@@ -21,6 +23,13 @@ export default function ForgotPasswordModal({
       subtitle="Per SRS Section 9.7, admin password recovery is strictly handled via email verification link."
       maxWidth="max-w-sm"
     >
+      {error && (
+        <div className="mb-3 p-3.5 bg-error/10 border border-error/30 rounded-xl text-error text-body-sm flex items-start gap-2.5">
+          <span className="material-symbols-outlined text-lg shrink-0 mt-0.5">error</span>
+          <span>{error}</span>
+        </div>
+      )}
+
       {submitted ? (
         <div className="p-3.5 bg-success/10 border border-success/30 rounded-xl text-success text-body-sm flex items-start gap-2.5">
           <span className="material-symbols-outlined text-lg shrink-0 mt-0.5">check_circle</span>
@@ -43,9 +52,10 @@ export default function ForgotPasswordModal({
           </div>
           <button
             type="submit"
-            className="w-full py-2.5 bg-primary hover:bg-[#c25a1b] text-white font-semibold rounded-xl text-label-md transition shadow-sm"
+            disabled={isSubmitting}
+            className="w-full py-2.5 bg-primary hover:bg-[#c25a1b] text-white font-semibold rounded-xl text-label-md transition shadow-sm disabled:opacity-50"
           >
-            Send Recovery Link
+            {isSubmitting ? 'Sending Recovery Link...' : 'Send Recovery Link'}
           </button>
         </form>
       )}
