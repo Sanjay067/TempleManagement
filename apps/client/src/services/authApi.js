@@ -29,3 +29,13 @@ export async function submitPasswordReset(token, newPassword) {
   const res = await api.post("/auth/reset-password", { token, newPassword });
   return res.data;
 }
+
+export async function googleLogin(idToken) {
+  const res = await api.post("/auth/google", { idToken });
+  return res.data;
+}
+
+export async function completeGoogleOnboarding(payload) {
+  const res = await api.post("/auth/google/complete", payload);
+  return res.data;
+}

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router";
+import { Link, useParams, useNavigate, useSearchParams } from "react-router";
 import {
   KanikaiHeader,
   KanikaiStepIndicator,
@@ -17,7 +17,9 @@ import { getEvents, getEventById } from "@/services/eventsApi";
 import { useAuthStore } from "@/store/authStore";
 
 export default function KanikaiPage() {
-  const { eventId } = useParams();
+  const { eventId: paramEventId } = useParams();
+  const [searchParams] = useSearchParams();
+  const eventId = paramEventId || searchParams.get("eventId") || "";
   const navigate = useNavigate();
   const { isAuthenticated } = useAuthStore();
 
@@ -29,40 +31,59 @@ export default function KanikaiPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionResult, setSubmissionResult] = useState(null);
-  const [activeEvent, setActiveEvent] = useState(mockKanikaiData.event);
+  const [activeEvent, setActiveEvent] = useState(null);
+  const [isLoadingEvent, setIsLoadingEvent] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
 
   const trustInfo = mockKanikaiData.trustInfo;
 
-  // Load real event from API if available
+  // Load real event from API
   useEffect(() => {
     let isMounted = true;
     async function fetchEventDetails() {
+      setIsLoadingEvent(true);
       try {
-        if (eventId) {
+        const isMongoId = /^[a-f\d]{24}$/i.test(eventId);
+        if (eventId && isMongoId) {
           const ev = await getEventById(eventId);
-          if (isMounted && ev) {
+          if (isMounted && ev && /^[a-f\d]{24}$/i.test(String(ev._id || ev.id || ""))) {
             setActiveEvent({
               id: ev._id || ev.id,
               title: ev.title,
               poojaDetails: ev.description || mockKanikaiData.event.poojaDetails,
               imageUrl: (ev.images && ev.images[0]) || mockKanikaiData.event.imageUrl,
             });
-          }
-        } else {
-          const upcoming = await getEvents("upcoming");
-          if (isMounted && Array.isArray(upcoming) && upcoming.length > 0) {
-            const firstEvent = upcoming[0];
-            setActiveEvent({
-              id: firstEvent._id || firstEvent.id,
-              title: firstEvent.title,
-              poojaDetails: firstEvent.description || mockKanikaiData.event.poojaDetails,
-              imageUrl: (firstEvent.images && firstEvent.images[0]) || mockKanikaiData.event.imageUrl,
-            });
+            return;
           }
         }
+
+        const upcoming = await getEvents("upcoming");
+        const realEvents = Array.isArray(upcoming)
+          ? upcoming.filter((e) => /^[a-f\d]{24}$/i.test(String(e._id || e.id || "")))
+          : [];
+        const preferred =
+          realEvents.find((e) => e.isContributionRequired) || realEvents[0] || null;
+
+        if (isMounted && preferred) {
+          setActiveEvent({
+            id: preferred._id || preferred.id,
+            title: preferred.title,
+            poojaDetails: preferred.description || mockKanikaiData.event.poojaDetails,
+            imageUrl: (preferred.images && preferred.images[0]) || mockKanikaiData.event.imageUrl,
+          });
+          return;
+        }
+
+        if (isMounted) {
+          setActiveEvent(null);
+        }
       } catch (err) {
-        console.info("[KanikaiPage] Using default event info:", err.message);
+        console.info("[KanikaiPage] Unable to load live event:", err.message);
+        if (isMounted) {
+          setActiveEvent(null);
+        }
+      } finally {
+        if (isMounted) setIsLoadingEvent(false);
       }
     }
     fetchEventDetails();
@@ -96,13 +117,18 @@ export default function KanikaiPage() {
 
   // Submit flow
   const handleConfirmSubmit = async () => {
+    if (!activeEvent?.id) {
+      setErrorMessage("No active temple event is available for offerings right now.");
+      return;
+    }
+
     setIsSubmitting(true);
     setErrorMessage("");
 
     try {
       // Build FormData for multipart streaming to Cloudinary or disk
       const formData = new FormData();
-      formData.append("eventId", activeEvent.id || eventId || "673752e50587d6928e08da22");
+      formData.append("eventId", activeEvent.id);
       formData.append("amount", String(amount));
 
       if (proofFile) {
@@ -146,7 +172,26 @@ export default function KanikaiPage() {
           </div>
         )}
 
-        {currentStep === 3 ? (
+        {isLoadingEvent ? (
+          <div className="bg-surface-card rounded-2xl border border-border p-8 text-center text-xs text-on-surface-muted">
+            Loading temple event details...
+          </div>
+        ) : !activeEvent ? (
+          <div className="bg-surface-card rounded-2xl border border-border p-6 text-center space-y-3">
+            <p className="text-sm font-bold text-secondary">
+              No active upcoming events open for Kanikai
+            </p>
+            <p className="text-xs text-on-surface-muted leading-relaxed">
+              Ask a temple administrator to publish an upcoming event (with a future expiry date), or check the Events page.
+            </p>
+            <Link
+              to="/events"
+              className="inline-block bg-primary hover:bg-[#C85A17] text-white px-5 py-2 rounded-full text-xs font-label font-bold"
+            >
+              Browse Events
+            </Link>
+          </div>
+        ) : currentStep === 3 ? (
           /* Step 3: Success / Verification View */
           <SubmissionSuccessView
             amount={amount}
@@ -183,7 +228,7 @@ export default function KanikaiPage() {
       </main>
 
       {/* Sticky Bottom Dock (Active when not in completed step 3) */}
-      {currentStep !== 3 && (
+      {activeEvent && currentStep !== 3 && (
         <StickyBottomDock
           amount={amount}
           onSubmitClick={handleOpenConfirmModal}
@@ -197,7 +242,7 @@ export default function KanikaiPage() {
         onClose={() => setIsModalOpen(false)}
         onConfirm={handleConfirmSubmit}
         amount={amount}
-        eventName={activeEvent.title}
+        eventName={activeEvent?.title || ""}
         beneficiary={trustInfo.trustName}
         isSubmitting={isSubmitting}
       />

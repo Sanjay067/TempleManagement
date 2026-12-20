@@ -43,7 +43,20 @@ const MemberSchema = new mongoose.Schema(
     },
     passwordHash: {
       type: String,
-      required: true
+      default: null,
+      required: function () {
+        return this.authProvider !== 'GOOGLE';
+      }
+    },
+    googleId: {
+      type: String,
+      default: null,
+      index: true
+    },
+    authProvider: {
+      type: String,
+      enum: ['LOCAL', 'GOOGLE'],
+      default: 'LOCAL'
     },
     isEmailVerified: {
       type: Boolean,

@@ -156,11 +156,30 @@ function validateNotification(data) {
   return { isValid: errors.length === 0, errors };
 }
 
+function validateGoogleOnboarding(data = {}) {
+  const errors = [];
+  if (!data.idToken || typeof data.idToken !== 'string' || data.idToken.trim().length === 0) {
+    errors.push('Google credential token is required.');
+  }
+  if (data.name !== undefined && (typeof data.name !== 'string' || data.name.trim().length === 0)) {
+    errors.push('Name cannot be empty.');
+  }
+  if (!data.mobileNumber || !MOBILE_REGEX.test(String(data.mobileNumber).trim())) {
+    errors.push('Valid 10-digit mobile number is required.');
+  }
+  const addressValidation = validateAddressFields(data);
+  if (!addressValidation.isValid) {
+    errors.push(...addressValidation.errors);
+  }
+  return { isValid: errors.length === 0, errors };
+}
+
 module.exports = {
   parseAddressParts,
   formatAddress,
   validateAddressFields,
   validateRegistration,
+  validateGoogleOnboarding,
   validateContributionSubmission,
   validateOfflineContribution,
   validateEvent,

@@ -1,9 +1,11 @@
 import api from "@/services/api";
 import { mockDarshanData } from "../data/mockDarshanData";
 
+const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === "true";
+
 /**
  * Fetch aggregated Darshan landing feed from backend.
- * Falls back to mockDarshanData ONLY during local development if backend is offline.
+ * Falls back to mockDarshanData ONLY when VITE_USE_MOCKS=true.
  */
 export async function getDarshanFeed() {
   try {
@@ -11,13 +13,13 @@ export async function getDarshanFeed() {
     if (res.data?.success && res.data?.data) {
       return res.data.data;
     }
-    if (import.meta.env.DEV) {
+    if (USE_MOCKS) {
       return mockDarshanData;
     }
     throw new Error("Invalid Darshan feed response");
   } catch (err) {
-    if (import.meta.env.DEV) {
-      console.info("[DarshanFeed] Using local dev fallback data:", err.message);
+    if (USE_MOCKS) {
+      console.info("[DarshanFeed] Using mock fallback (VITE_USE_MOCKS=true):", err.message);
       return mockDarshanData;
     }
     throw err;

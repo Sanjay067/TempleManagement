@@ -10,16 +10,48 @@ mongoose.connection.on('connected', () => {
   isConnected = true;
 });
 
-mongoose.connection.on('disconnected', () => {
-  isConnected = false;
+mongoose.connection.on('reconnected', () => {
+  isConnected = true;
+  console.log('[Database] Reconnected to MongoDB');
 });
 
-mongoose.connection.on('error', () => {
+mongoose.connection.on('disconnected', () => {
   isConnected = false;
+  if (process.env.NODE_ENV !== 'test') {
+    console.warn('[Database] Disconnected from MongoDB');
+  }
+});
+
+mongoose.connection.on('error', (err) => {
+  isConnected = false;
+  if (process.env.NODE_ENV !== 'test') {
+    console.error('[Database] Connection error:', err?.message || err);
+  }
 });
 
 function isDatabaseConnected() {
   return isConnected && mongoose.connection.readyState === 1;
+}
+
+async function ensureDatabaseConnected(uri = process.env.DATABASE_URL || 'mongodb://localhost:27017/temple_management') {
+  if (mongoose.connection.readyState === 1) {
+    isConnected = true;
+    return mongoose.connection;
+  }
+
+  if (mongoose.connection.readyState === 2) {
+    try {
+      await mongoose.connection.asPromise();
+      if (mongoose.connection.readyState === 1) {
+        isConnected = true;
+        return mongoose.connection;
+      }
+    } catch {
+      // Fall through to explicit reconnect attempt
+    }
+  }
+
+  return connectToDatabase(uri);
 }
 
 async function connectToDatabase(uri = process.env.DATABASE_URL || 'mongodb://localhost:27017/temple_management') {
@@ -65,6 +97,7 @@ async function disconnectDatabase() {
 
 module.exports = {
   connectToDatabase,
+  ensureDatabaseConnected,
   disconnectDatabase,
   isDatabaseConnected
 };

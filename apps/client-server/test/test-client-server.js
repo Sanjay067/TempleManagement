@@ -33,7 +33,7 @@ try {
 } catch {
   shared = require('../../../packages/shared');
 }
-const { validateRegistration, validateContributionSubmission } = shared;
+const { validateRegistration, validateGoogleOnboarding, validateContributionSubmission } = shared;
 
 /**
  * In-Memory Request Dispatcher for Express App
@@ -406,6 +406,72 @@ async function runTests() {
     assert.strictEqual(res.status, 200);
     assert.strictEqual(res.body.success, true);
     assert(Array.isArray(res.body.data));
+  });
+
+  test('validateGoogleOnboarding enforces idToken, mobileNumber, and structured address', () => {
+    const invalid = validateGoogleOnboarding({ idToken: '', mobileNumber: '123', building: '' });
+    assert.strictEqual(invalid.isValid, false);
+    assert(invalid.errors.length >= 3);
+
+    const valid = validateGoogleOnboarding({
+      idToken: 'header.payload.signature',
+      name: 'Arun Kumar',
+      mobileNumber: '9876543210',
+      building: '14 Sannadhi Street',
+      district: 'Madurai',
+      pinCode: '625001'
+    });
+    assert.strictEqual(valid.isValid, true);
+  });
+
+  await asyncTest('POST /api/v1/auth/google/complete rejects incomplete payload with 400', async () => {
+    const res = await dispatchRequest(app, {
+      method: 'POST',
+      url: '/api/v1/auth/google/complete',
+      body: { idToken: 'abc', mobileNumber: '123' }
+    });
+    assert.strictEqual(res.status, 400);
+    assert.strictEqual(res.body.success, false);
+    assert.strictEqual(res.body.error.code, ErrorCode.VALIDATION_ERROR);
+  });
+
+  await asyncTest('POST /api/v1/auth/google fails safely with 503 when GOOGLE_CLIENT_ID is unset', async () => {
+    const origClientId = env.GOOGLE_CLIENT_ID;
+    env.GOOGLE_CLIENT_ID = '';
+    try {
+      const res = await dispatchRequest(app, {
+        method: 'POST',
+        url: '/api/v1/auth/google',
+        body: { idToken: 'a.b.c' }
+      });
+      assert.strictEqual(res.status, 503);
+      assert.strictEqual(res.body.success, false);
+    } finally {
+      env.GOOGLE_CLIENT_ID = origClientId;
+    }
+  });
+
+  await asyncTest('ensureDatabaseReady returns false in test and throws 503 in non-test when DB is offline', async () => {
+    const { ensureDatabaseReady } = require('../src/utils/dbGuard');
+    assert.strictEqual(await ensureDatabaseReady(), false);
+
+    const origNodeEnv = process.env.NODE_ENV;
+    const origDbUrl = env.DATABASE_URL;
+    process.env.NODE_ENV = 'development';
+    env.DATABASE_URL = 'mongodb://127.0.0.1:27099/nonexistent';
+    try {
+      let caught = null;
+      try {
+        await ensureDatabaseReady();
+      } catch (err) {
+        caught = err;
+      }
+      assert(caught, 'Expected 503 error when DB is unavailable outside test mode');
+      assert.strictEqual(caught.status, 503);
+    } finally {
+      process.env.NODE_ENV = origNodeEnv;
+      env.DATABASE_URL = origDbUrl;
+    }
   });
 
   console.log('\n====================================================');

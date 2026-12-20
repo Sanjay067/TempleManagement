@@ -26,6 +26,21 @@ const login = asyncHandler(async (req, res) => {
   res.json(successResponse(result, 'Login successful'));
 });
 
+const googleLogin = asyncHandler(async (req, res) => {
+  const { idToken } = req.body || {};
+  const result = await authService.googleLogin(idToken);
+  const message =
+    result.status === 'AUTHENTICATED'
+      ? 'Google sign-in successful'
+      : 'Complete your devotee profile to finish sign-in';
+  res.json(successResponse(result, message));
+});
+
+const completeGoogleOnboarding = asyncHandler(async (req, res) => {
+  const result = await authService.completeGoogleOnboarding(req.body);
+  res.status(201).json(successResponse(result, 'Account created and signed in via Google'));
+});
+
 const forgotPassword = asyncHandler(async (req, res) => {
   const { email } = req.body;
   const result = await authService.forgotPassword(email);
@@ -42,6 +57,8 @@ module.exports = {
   register,
   verifyEmail,
   login,
+  googleLogin,
+  completeGoogleOnboarding,
   forgotPassword,
   resetPassword
 };

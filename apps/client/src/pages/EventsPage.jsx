@@ -1,46 +1,36 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import PageWrapper from "@/components/layout/PageWrapper";
 import EventCard from "@/features/events/components/EventCard";
 import MaterialIcon from "@/components/ui/MaterialIcon";
 import { getEvents } from "@/services/eventsApi";
-import { mockEventsData } from "@/features/events/data/mockEventsData";
 
 export default function EventsPage() {
   const [tab, setTab] = useState("upcoming"); // "upcoming" | "past"
   const [events, setEvents] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
+
+  const loadEvents = useCallback(async () => {
+    setIsLoading(true);
+    setErrorMessage("");
+    try {
+      const data = await getEvents(tab);
+      setEvents(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setEvents([]);
+      setErrorMessage(
+        err.response?.data?.error?.message ||
+          err.message ||
+          "Unable to load events right now."
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, [tab]);
 
   useEffect(() => {
-    let mounted = true;
-    async function loadEvents() {
-      setIsLoading(true);
-      try {
-        const data = await getEvents(tab);
-        if (mounted && data) {
-          setEvents(data);
-        }
-      } catch {
-        if (mounted) {
-          if (import.meta.env.DEV) {
-            const fallback =
-              tab === "upcoming"
-                ? mockEventsData.filter((e) => !e.isPast && e.status !== "CANCELLED")
-                : mockEventsData.filter((e) => e.isPast || e.status === "CANCELLED");
-            setEvents(fallback);
-          } else {
-            setEvents([]);
-          }
-        }
-      } finally {
-        if (mounted) setIsLoading(false);
-      }
-    }
-
     loadEvents();
-    return () => {
-      mounted = false;
-    };
-  }, [tab]);
+  }, [loadEvents]);
 
   return (
     <PageWrapper>
@@ -89,6 +79,19 @@ export default function EventsPage() {
           <div className="py-12 text-center text-on-surface-muted space-y-2">
             <MaterialIcon name="progress_activity" className="animate-spin text-2xl text-primary mx-auto" />
             <p className="text-xs">Loading temple events...</p>
+          </div>
+        ) : errorMessage ? (
+          <div className="py-10 px-4 text-center bg-surface-card rounded-2xl border border-border space-y-3">
+            <MaterialIcon name="cloud_off" className="text-3xl text-error/70 mx-auto" />
+            <p className="text-xs font-bold text-secondary">Failed to load events</p>
+            <p className="text-[11px] text-on-surface-muted">{errorMessage}</p>
+            <button
+              type="button"
+              onClick={loadEvents}
+              className="px-4 py-1.5 rounded-full bg-primary text-white text-xs font-label font-semibold cursor-pointer"
+            >
+              Retry
+            </button>
           </div>
         ) : events.length === 0 ? (
           <div className="py-12 text-center text-on-surface-muted space-y-1">

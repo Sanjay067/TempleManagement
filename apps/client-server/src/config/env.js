@@ -22,6 +22,7 @@ const env = {
   MEMBER_JWT_SECRET: process.env.MEMBER_JWT_SECRET || DEV_JWT_FALLBACK,
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
   CLIENT_URL: process.env.CLIENT_URL || 'http://localhost:3000',
+  GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || '',
   UPLOAD_DIR: process.env.UPLOAD_DIR
     ? path.resolve(process.env.UPLOAD_DIR)
     : path.resolve(__dirname, '../../uploads'),

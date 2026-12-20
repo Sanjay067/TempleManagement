@@ -1,11 +1,15 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import MaterialIcon from "@/components/ui/MaterialIcon";
-import { registerMember } from "@/services/authApi";
+import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
+import GoogleOnboardingForm from "@/components/auth/GoogleOnboardingForm";
+import { completeGoogleOnboarding, googleLogin, registerMember } from "@/services/authApi";
+import { useAuthStore } from "@/store/authStore";
 import { templeLogo } from "@/assets";
 
 export default function RegisterPage() {
   const navigate = useNavigate();
+  const { setAuth } = useAuthStore();
   const [formData, setFormData] = useState({
     name: "",
     mobileNumber: "",
@@ -17,6 +21,57 @@ export default function RegisterPage() {
   });
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [pendingGoogle, setPendingGoogle] = useState(null);
+
+  const handleGoogleCredential = async (idToken) => {
+    setIsLoading(true);
+    setErrorMessage("");
+    try {
+      const res = await googleLogin(idToken);
+      const data = res?.data;
+      if (data?.status === "AUTHENTICATED" && data?.token && data?.member) {
+        setAuth(data.member, data.token);
+        navigate("/");
+        return;
+      }
+      if (data?.status === "NEEDS_PROFILE" && data?.profile) {
+        setPendingGoogle({ idToken, profile: data.profile });
+        return;
+      }
+      setErrorMessage("Unexpected response from Google Sign-In.");
+    } catch (err) {
+      setErrorMessage(
+        err.response?.data?.error?.message || err.message || "Google Sign-In failed."
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleCompleteGoogleProfile = async (profileFields) => {
+    if (!pendingGoogle?.idToken) return;
+    setIsLoading(true);
+    setErrorMessage("");
+    try {
+      const res = await completeGoogleOnboarding({
+        idToken: pendingGoogle.idToken,
+        ...profileFields,
+      });
+      const data = res?.data;
+      if (data?.token && data?.member) {
+        setAuth(data.member, data.token);
+        navigate("/");
+        return;
+      }
+      setErrorMessage("Unable to complete Google registration.");
+    } catch (err) {
+      setErrorMessage(
+        err.response?.data?.error?.message || err.message || "Unable to complete profile."
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -69,14 +124,34 @@ export default function RegisterPage() {
       </div>
 
       <div className="bg-surface-card rounded-2xl border border-border p-6 shadow-sm space-y-4">
-        {errorMessage && (
-          <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-start gap-2">
-            <MaterialIcon name="error" className="text-base shrink-0 mt-0.5" />
-            <span>{errorMessage}</span>
-          </div>
-        )}
+        {pendingGoogle ? (
+          <GoogleOnboardingForm
+            profile={pendingGoogle.profile}
+            onSubmit={handleCompleteGoogleProfile}
+            onCancel={() => {
+              setPendingGoogle(null);
+              setErrorMessage("");
+            }}
+            isLoading={isLoading}
+            errorMessage={errorMessage}
+          />
+        ) : (
+          <>
+            <GoogleSignInButton
+              onCredential={handleGoogleCredential}
+              onError={setErrorMessage}
+              disabled={isLoading}
+              dividerPosition="bottom"
+            />
 
-        <form onSubmit={handleSubmit} className="space-y-3.5">
+            {errorMessage && (
+              <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-start gap-2">
+                <MaterialIcon name="error" className="text-base shrink-0 mt-0.5" />
+                <span>{errorMessage}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
             <label className="block text-xs font-label font-bold text-secondary mb-1">
               Full Name *
@@ -221,6 +296,8 @@ export default function RegisterPage() {
             </Link>
           </p>
         </div>
+          </>
+        )}
       </div>
     </div>
   );

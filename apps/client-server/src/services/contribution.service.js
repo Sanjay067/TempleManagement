@@ -1,3 +1,5 @@
+const { ensureDatabaseReady } = require('../utils/dbGuard');
+
 let contracts;
 try {
   contracts = require('@temple/contracts');
@@ -26,8 +28,8 @@ class ContributionService {
       throw err;
     }
 
-    if (!eventId) {
-      const err = new Error('Event ID is required.');
+    if (!eventId || !/^[a-f\d]{24}$/i.test(String(eventId))) {
+      const err = new Error('Please select a valid temple event before submitting your offering.');
       err.status = 400;
       throw err;
     }
@@ -44,6 +46,8 @@ class ContributionService {
       err.status = 400;
       throw err;
     }
+
+    await ensureDatabaseReady();
 
     // Verify event exists
     const event = await Event.findById(eventId);

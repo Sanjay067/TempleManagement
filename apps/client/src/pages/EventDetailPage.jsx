@@ -4,26 +4,32 @@ import PageWrapper from "@/components/layout/PageWrapper";
 import MaterialIcon from "@/components/ui/MaterialIcon";
 import Badge from "@/components/ui/Badge";
 import { getEventById } from "@/services/eventsApi";
-import { mockEventsData } from "@/features/events/data/mockEventsData";
 import { defaultTempleBanner } from "@/assets";
 
 export default function EventDetailPage() {
   const { id } = useParams();
   const [event, setEvent] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
     let mounted = true;
     async function load() {
       setIsLoading(true);
+      setErrorMessage("");
       try {
         const data = await getEventById(id);
-        if (mounted && data) {
+        if (mounted) {
           setEvent(data);
         }
-      } catch {
+      } catch (err) {
         if (mounted) {
-          setEvent(mockEventsData.find((e) => e.id === id) || mockEventsData[0]);
+          setEvent(null);
+          setErrorMessage(
+            err.response?.data?.error?.message ||
+              err.message ||
+              "Unable to load event details."
+          );
         }
       } finally {
         if (mounted) setIsLoading(false);
@@ -47,7 +53,28 @@ export default function EventDetailPage() {
     );
   }
 
-  const currentEvent = event || mockEventsData[0];
+  if (errorMessage || !event) {
+    return (
+      <PageWrapper>
+        <Link
+          to="/events"
+          className="inline-flex items-center gap-1 text-xs font-label font-semibold text-secondary hover:text-primary transition-colors"
+        >
+          <MaterialIcon name="arrow_back" className="text-base" />
+          <span>Back to Events</span>
+        </Link>
+        <div className="bg-surface-card rounded-2xl border border-border p-8 text-center space-y-2">
+          <MaterialIcon name="event_busy" className="text-3xl text-error/70 mx-auto" />
+          <p className="text-sm font-bold text-secondary">Event unavailable</p>
+          <p className="text-xs text-on-surface-muted">
+            {errorMessage || "This event could not be found."}
+          </p>
+        </div>
+      </PageWrapper>
+    );
+  }
+
+  const currentEvent = event;
   const isCancelled = currentEvent.status === "CANCELLED";
   const isPast = currentEvent.isPast || currentEvent.status === "PAST";
 
@@ -150,7 +177,7 @@ export default function EventDetailPage() {
           {!isCancelled && currentEvent.isContributionRequired && !isPast && (
             <div className="pt-2">
               <Link
-                to={`/kanikai?eventId=${currentEvent.id || currentEvent._id}&eventName=${encodeURIComponent(currentEvent.title)}`}
+                to={`/kanikai/${currentEvent.id || currentEvent._id}`}
                 className="w-full bg-primary hover:bg-[#C85A17] text-white py-3 px-4 rounded-full font-label text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <MaterialIcon name="volunteer_activism" className="text-base" />

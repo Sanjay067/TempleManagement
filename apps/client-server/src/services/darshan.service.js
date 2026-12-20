@@ -1,5 +1,5 @@
-const mongoose = require('mongoose');
 const { TEMPLE_NAME, CANCELLED_EVENT_VISIBILITY_MS } = require('../constants');
+const { ensureDatabaseReady } = require('../utils/dbGuard');
 
 let contracts;
 try {
@@ -22,8 +22,8 @@ class DarshanService {
    * Aggregate Darshan Landing Feed
    */
   async getDarshanFeed(member = null) {
-    // Resilient fallback when database is not connected
-    if (mongoose.connection.readyState !== 1) {
+    const isDbReady = await ensureDatabaseReady();
+    if (!isDbReady) {
       return {
         templeInfo: {
           name: TEMPLE_NAME,
@@ -66,15 +66,23 @@ class DarshanService {
     const now = new Date();
     const twentyFourHoursAgo = new Date(Date.now() - CANCELLED_EVENT_VISIBILITY_MS);
 
-    // 1. Fetch nearest upcoming event
+    // Auto-transition expired UPCOMING events to PAST
+    await Event.updateMany(
+      { status: EventStatus.UPCOMING, expiryTime: { $lt: now } },
+      { $set: { status: EventStatus.PAST } }
+    );
+
+    // 1. Fetch nearest non-expired upcoming event
     let upcomingEventDoc = await Event.findOne({
       status: EventStatus.UPCOMING,
+      expiryTime: { $gte: now },
       eventDateTime: { $gte: now }
     }).sort({ eventDateTime: 1 });
 
     if (!upcomingEventDoc) {
       upcomingEventDoc = await Event.findOne({
-        status: EventStatus.UPCOMING
+        status: EventStatus.UPCOMING,
+        expiryTime: { $gte: now }
       }).sort({ eventDateTime: 1 });
     }
 

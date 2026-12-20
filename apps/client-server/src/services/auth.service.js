@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const env = require('../config/env');
 const { EMAIL_VERIFICATION_EXPIRY_MS, PASSWORD_RESET_EXPIRY_MS } = require('../constants');
 const { generateSecureToken } = require('../utils/tokenGenerator');
+const { verifyGoogleIdToken } = require('../utils/googleOAuth');
 const emailService = require('../utils/email.service');
 
 let database;
@@ -22,6 +23,40 @@ try {
 const { formatAddress, parseAddressParts } = shared;
 
 class AuthService {
+  buildMemberAuthPayload(member) {
+    const token = jwt.sign(
+      {
+        memberId: member._id,
+        email: member.email,
+        role: 'MEMBER'
+      },
+      env.MEMBER_JWT_SECRET,
+      { expiresIn: env.JWT_EXPIRES_IN }
+    );
+
+    const parsedAddr = parseAddressParts(member.address);
+    const building = (member.building || parsedAddr.building || '').trim();
+    const district = (member.district || parsedAddr.district || '').trim();
+    const pinCode = (member.pinCode || parsedAddr.pinCode || '').trim();
+
+    return {
+      token,
+      member: {
+        id: member._id,
+        name: member.name,
+        email: member.email,
+        mobileNumber: member.mobileNumber,
+        building,
+        district,
+        pinCode,
+        address: member.address || formatAddress({ building, district, pinCode }),
+        profilePhotoUrl: member.profilePhotoUrl,
+        hasRedBorder: Boolean(member.hasRedBorder),
+        fakePaymentCount: member.fakePaymentCount || 0
+      }
+    };
+  }
+
   /**
    * Register a new member
    */
@@ -139,6 +174,12 @@ class AuthService {
       throw err;
     }
 
+    if (!member.passwordHash) {
+      const err = new Error('This account uses Google Sign-In. Please continue with Google or reset your password.');
+      err.status = 400;
+      throw err;
+    }
+
     const isMatch = await bcrypt.compare(password, member.passwordHash);
     if (!isMatch) {
       const err = new Error('Invalid email or password.');
@@ -152,37 +193,118 @@ class AuthService {
       throw err;
     }
 
-    // Sign Member JWT token
-    const token = jwt.sign(
-      {
-        memberId: member._id,
-        email: member.email,
-        role: 'MEMBER'
-      },
-      env.MEMBER_JWT_SECRET,
-      { expiresIn: env.JWT_EXPIRES_IN }
-    );
+    return this.buildMemberAuthPayload(member);
+  }
 
-    const parsedAddr = parseAddressParts(member.address);
-    const building = (member.building || parsedAddr.building || '').trim();
-    const district = (member.district || parsedAddr.district || '').trim();
-    const pinCode = (member.pinCode || parsedAddr.pinCode || '').trim();
+  /**
+   * Authenticate with Google Sign-In ID token.
+   * Existing active members are signed in immediately; first-time users receive NEEDS_PROFILE.
+   */
+  async googleLogin(idToken) {
+    const googleProfile = await verifyGoogleIdToken(idToken);
+
+    const member = await Member.findOne({
+      email: googleProfile.email,
+      isActive: true
+    });
+
+    if (!member) {
+      return {
+        status: 'NEEDS_PROFILE',
+        profile: {
+          email: googleProfile.email,
+          name: googleProfile.name,
+          picture: googleProfile.picture
+        }
+      };
+    }
+
+    let needsSave = false;
+    if (!member.googleId) {
+      member.googleId = googleProfile.googleId;
+      needsSave = true;
+    }
+    if (!member.isEmailVerified) {
+      member.isEmailVerified = true;
+      member.emailVerificationToken = null;
+      member.emailVerificationExpires = null;
+      needsSave = true;
+    }
+    if (!member.profilePhotoUrl && googleProfile.picture) {
+      member.profilePhotoUrl = googleProfile.picture;
+      needsSave = true;
+    }
+    if (needsSave) {
+      await member.save({ validateModifiedOnly: true });
+    }
 
     return {
-      token,
-      member: {
-        id: member._id,
-        name: member.name,
-        email: member.email,
-        mobileNumber: member.mobileNumber,
-        building,
-        district,
-        pinCode,
-        address: member.address || formatAddress({ building, district, pinCode }),
-        profilePhotoUrl: member.profilePhotoUrl,
-        hasRedBorder: Boolean(member.hasRedBorder),
-        fakePaymentCount: member.fakePaymentCount || 0
+      status: 'AUTHENTICATED',
+      ...this.buildMemberAuthPayload(member)
+    };
+  }
+
+  /**
+   * Complete first-time Google Sign-In onboarding with required mobile number and address.
+   */
+  async completeGoogleOnboarding(data) {
+    const googleProfile = await verifyGoogleIdToken(data.idToken);
+    const mobileNumber = String(data.mobileNumber).trim();
+
+    const existingEmail = await Member.findOne({
+      email: googleProfile.email,
+      isActive: true
+    });
+
+    if (existingEmail) {
+      if (!existingEmail.googleId) {
+        existingEmail.googleId = googleProfile.googleId;
+        existingEmail.isEmailVerified = true;
+        await existingEmail.save({ validateModifiedOnly: true });
       }
+      return {
+        status: 'AUTHENTICATED',
+        ...this.buildMemberAuthPayload(existingEmail)
+      };
+    }
+
+    const existingMobile = await Member.findOne({
+      mobileNumber,
+      isActive: true
+    });
+    if (existingMobile) {
+      const err = new Error('An active account with this mobile number already exists.');
+      err.status = 409;
+      throw err;
+    }
+
+    const building = String(data.building || '').trim();
+    const district = String(data.district || '').trim();
+    const pinCode = String(data.pinCode || '').trim();
+
+    const member = new Member({
+      name: String(data.name || googleProfile.name).trim(),
+      email: googleProfile.email,
+      mobileNumber,
+      building,
+      district,
+      pinCode,
+      address: formatAddress({ building, district, pinCode }),
+      profilePhotoUrl: googleProfile.picture || null,
+      passwordHash: null,
+      googleId: googleProfile.googleId,
+      authProvider: 'GOOGLE',
+      isEmailVerified: true,
+      isActive: true,
+      hasRedBorder: false,
+      fakePaymentCount: 0
+    });
+
+    await member.save();
+
+    return {
+      status: 'AUTHENTICATED',
+      ...this.buildMemberAuthPayload(member)
     };
   }
 

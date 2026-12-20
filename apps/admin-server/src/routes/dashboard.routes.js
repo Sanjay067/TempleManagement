@@ -15,6 +15,12 @@ router.get('/stats', adminAuthMiddleware, async (req, res) => {
     let upcomingEvents = [];
 
     if (isDatabaseConnected()) {
+      const now = new Date();
+      await Event.updateMany(
+        { status: EventStatus.UPCOMING, expiryTime: { $lt: now } },
+        { $set: { status: EventStatus.PAST } }
+      );
+
       let paidAgg = [];
       [totalMembers, paidAgg, pendingCount, upcomingCount, upcomingEvents] = await Promise.all([
         Member.countDocuments({ isActive: true }),
@@ -23,8 +29,8 @@ router.get('/stats', adminAuthMiddleware, async (req, res) => {
           { $group: { _id: null, total: { $sum: '$amount' } } }
         ]),
         Contribution.countDocuments({ status: PaymentStatus.PENDING }),
-        Event.countDocuments({ status: EventStatus.UPCOMING }),
-        Event.find({ status: EventStatus.UPCOMING })
+        Event.countDocuments({ status: EventStatus.UPCOMING, expiryTime: { $gte: now } }),
+        Event.find({ status: EventStatus.UPCOMING, expiryTime: { $gte: now } })
           .sort({ eventDateTime: 1 })
           .limit(3)
       ]);

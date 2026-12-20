@@ -68,14 +68,15 @@ router.post('/', adminAuthMiddleware, async (req, res) => {
       return res.status(201).json(successResponse(newEvent, 'Event created successfully'));
     }
 
+    const expiryDate = new Date(req.body.expiryTime);
     const newEvent = new Event({
       title: req.body.title.trim(),
       description: req.body.description.trim(),
       eventDateTime: new Date(req.body.eventDateTime),
-      expiryTime: new Date(req.body.expiryTime),
+      expiryTime: expiryDate,
       images: Array.isArray(req.body.images) ? req.body.images : [],
       isContributionRequired: Boolean(req.body.isContributionRequired),
-      status: EventStatus.UPCOMING
+      status: expiryDate < new Date() ? EventStatus.PAST : EventStatus.UPCOMING
     });
 
     const saved = await newEvent.save();
@@ -112,7 +113,12 @@ router.put('/:id', adminAuthMiddleware, async (req, res) => {
     event.title = req.body.title || event.title;
     event.description = req.body.description || event.description;
     if (req.body.eventDateTime) event.eventDateTime = new Date(req.body.eventDateTime);
-    if (req.body.expiryTime) event.expiryTime = new Date(req.body.expiryTime);
+    if (req.body.expiryTime) {
+      event.expiryTime = new Date(req.body.expiryTime);
+      if (event.status !== EventStatus.CANCELLED) {
+        event.status = event.expiryTime < new Date() ? EventStatus.PAST : EventStatus.UPCOMING;
+      }
+    }
     if (req.body.images) event.images = req.body.images;
     if (req.body.isContributionRequired !== undefined) {
       event.isContributionRequired = req.body.isContributionRequired;

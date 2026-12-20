@@ -25,7 +25,7 @@ try {
 } catch {
   database = require('../../../packages/database');
 }
-const { connectToDatabase } = database;
+const { connectToDatabase, isDatabaseConnected } = database;
 
 const authRoutes = require('./routes/auth.routes');
 const dashboardRoutes = require('./routes/dashboard.routes');
@@ -111,6 +111,7 @@ app.get(['/health', '/api/health'], (req, res) => {
     status: 'healthy',
     service: 'admin-server',
     temple: 'Sree Bathira Kaali Amman Kovil',
+    database: isDatabaseConnected() ? 'connected' : 'disconnected',
     port: env.PORT,
     timestamp: new Date().toISOString()
   }));

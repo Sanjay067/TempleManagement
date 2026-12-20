@@ -214,7 +214,7 @@ export default function EditProfileModal({
 
           <div>
             <label className="block font-label font-bold text-on-surface-muted mb-1">
-              Email Address (Immutable)
+              Email Address
             </label>
             <input
               type="email"

@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const { ensureDatabaseReady } = require('../utils/dbGuard');
 
 let contracts;
 try {
@@ -17,14 +17,33 @@ try {
 const { Event } = database;
 
 class EventService {
+  serializeEvent(evt, now = new Date()) {
+    const isExpired = evt.expiryTime && new Date(evt.expiryTime) < now;
+    const effectiveStatus =
+      evt.status === EventStatus.UPCOMING && isExpired ? EventStatus.PAST : evt.status;
+
+    return {
+      id: evt._id.toString(),
+      title: evt.title,
+      description: evt.description,
+      eventDateTime: evt.eventDateTime,
+      expiryTime: evt.expiryTime,
+      images: evt.images?.length ? evt.images : ['/images/default-temple-banner.jpg'],
+      isContributionRequired: Boolean(evt.isContributionRequired),
+      status: effectiveStatus,
+      isPast: effectiveStatus === EventStatus.PAST,
+      cancelledAt: evt.cancelledAt
+    };
+  }
+
   /**
    * List Events (upcoming or past)
    * @param {object} filter
    * @param {'upcoming' | 'past' | 'all'} filter.type
    */
   async getEvents({ type = 'upcoming' } = {}) {
-    // Resilient fallback when database is not connected
-    if (mongoose.connection.readyState !== 1) {
+    const isDbReady = await ensureDatabaseReady();
+    if (!isDbReady) {
       return [
         {
           id: 'evt_shivaratri_2026',
@@ -40,6 +59,14 @@ class EventService {
       ];
     }
 
+    const now = new Date();
+
+    // Auto-transition expired UPCOMING events to PAST
+    await Event.updateMany(
+      { status: EventStatus.UPCOMING, expiryTime: { $lt: now } },
+      { $set: { status: EventStatus.PAST } }
+    );
+
     let query = {};
     let sort = { eventDateTime: 1 };
 
@@ -47,38 +74,28 @@ class EventService {
       query = {
         $or: [
           { status: EventStatus.PAST },
-          { expiryTime: { $lt: new Date() } }
+          { expiryTime: { $lt: now } }
         ]
       };
       sort = { eventDateTime: -1 };
     } else if (type === 'upcoming') {
       query = {
         status: EventStatus.UPCOMING,
-        expiryTime: { $gte: new Date() }
+        expiryTime: { $gte: now }
       };
       sort = { eventDateTime: 1 };
     }
 
     const events = await Event.find(query).sort(sort);
-
-    return events.map((evt) => ({
-      id: evt._id.toString(),
-      title: evt.title,
-      description: evt.description,
-      eventDateTime: evt.eventDateTime,
-      expiryTime: evt.expiryTime,
-      images: evt.images?.length ? evt.images : ['/images/default-temple-banner.jpg'],
-      isContributionRequired: Boolean(evt.isContributionRequired),
-      status: evt.status,
-      cancelledAt: evt.cancelledAt
-    }));
+    return events.map((evt) => this.serializeEvent(evt, now));
   }
 
   /**
    * Get single event by ID
    */
   async getEventById(eventId) {
-    if (mongoose.connection.readyState !== 1) {
+    const isDbReady = await ensureDatabaseReady();
+    if (!isDbReady) {
       return {
         id: eventId,
         title: 'Maha Shivaratri Mahotsavam 2026',
@@ -99,24 +116,15 @@ class EventService {
       throw err;
     }
 
-    return {
-      id: evt._id.toString(),
-      title: evt.title,
-      description: evt.description,
-      eventDateTime: evt.eventDateTime,
-      expiryTime: evt.expiryTime,
-      images: evt.images?.length ? evt.images : ['/images/default-temple-banner.jpg'],
-      isContributionRequired: Boolean(evt.isContributionRequired),
-      status: evt.status,
-      cancelledAt: evt.cancelledAt
-    };
+    return this.serializeEvent(evt);
   }
 
   /**
    * Get Gallery Albums
    */
   async getGallery() {
-    if (mongoose.connection.readyState !== 1) {
+    const isDbReady = await ensureDatabaseReady();
+    if (!isDbReady) {
       return [
         {
           id: 'gal_rathotsavam',
