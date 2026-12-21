@@ -28,9 +28,23 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem("temple-auth-token");
-      localStorage.removeItem("temple-auth-storage");
-      window.location.href = "/login";
+      const requestUrl = String(error.config?.url || "");
+      const isAuthEndpoint = requestUrl.startsWith("/auth/");
+      const isAuthPage = [
+        "/login",
+        "/register",
+        "/forgot-password",
+        "/reset-password",
+        "/verify-email",
+      ].includes(window.location.pathname);
+
+      if (!isAuthEndpoint) {
+        localStorage.removeItem("temple-auth-token");
+        localStorage.removeItem("temple-auth-storage");
+        if (!isAuthPage) {
+          window.location.href = "/login";
+        }
+      }
     }
     return Promise.reject(error);
   }

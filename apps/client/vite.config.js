@@ -5,6 +5,7 @@ import { resolve } from "path";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  envPrefix: ["VITE_", "GOOGLE_CLIENT_ID"],
   resolve: {
     alias: {
       "@": resolve(__dirname, "./src"),
